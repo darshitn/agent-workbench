@@ -24,6 +24,9 @@ Build on a Mac running the architecture you want to distribute. From the reposit
 
 The macOS preview workflow builds and smoke-tests the app on both Apple silicon and Intel runners. Native preview builds use an ad hoc signature for local testing. Public macOS distribution still needs Developer ID signing, notarization and a clean-machine launch test. Install newer previews manually. The existing in-app release channel serves Windows.
 
+## Landing page
+
+Open `site/index.html` for the product tour. Run `npm run build:site` after building the desktop packages to assemble `dist/site/` with working download links for the current version. With no packages present the page shows source launch instructions. For the public site, set `WORKBENCH_GITHUB_REPOSITORY` to your published `owner/repository` before building. This links visitors to GitHub Releases and omits the local preview packages. Deploy the contents of `dist/site/` to your static host. Run `npm run test:site` to check the tour and download links.
 
 ## Run from source
 

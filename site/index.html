@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#f5f4ed">
+    <meta name="description" content="A local desktop workspace for coding agents. Organize project terminals, switch profiles, and follow Codex usage in one place.">
+    <title>Agent Workbench — A desktop workspace for coding agents</title>
+    <link rel="stylesheet" href="site.css">
+    <script src="downloads.js" defer></script>
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap mast">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">›_</span>Agent Workbench</a>
+      <nav aria-label="Main">
+        <a href="#tour">Product tour</a>
+        <a href="#downloads">Downloads <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="wrap hero">
+        <div>
+          <p class="eyebrow">Desktop workspace for coding agents</p>
+          <h1>Your agents.<br><em>One workspace.</em></h1>
+        </div>
+        <div class="intro">
+          <p>Open a project, switch agent profiles, and pick up a Codex conversation where you left it. Your terminals stay in the project folder.</p>
+          <a class="action" href="#downloads">Get Workbench <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+      <section class="wrap" id="tour" aria-label="Product tour">
+        <div class="demo">
+          <div class="demo-head">
+            <h2>Inside Workbench</h2>
+            <div class="switch" role="group" aria-label="Preview screen">
+              <button type="button" data-screen="home" aria-pressed="true">Overview</button>
+              <button type="button" data-screen="workspace" aria-pressed="false">Workspace</button>
+            </div>
+          </div>
+          <figure>
+            <a id="full-preview" href="assets/workbench.webp" title="View screenshot at full size"><img width="1653" height="1022" id="preview" src="assets/workbench.webp" alt="Workbench Home with agent profile cards and a daily Codex token chart"></a>
+            <figcaption id="caption" aria-live="polite">See account limits, reset times, and daily Codex token totals at a glance.</figcaption>
+          </figure>
+        </div>
+        <div class="features">
+          <article>
+            <h3>One folder, several agents</h3>
+            <p>Keep Codex and other installed CLIs running in the same project. Switch profiles or open a separate shell.</p>
+          </article>
+          <article>
+            <h3>Return to a conversation</h3>
+            <p>Search and preview saved Codex chats. Resume with the original account or prepare a handoff to another.</p>
+          </article>
+          <article>
+            <h3>Skills across accounts</h3>
+            <p>Import a skill once and use it across your local Codex profiles.</p>
+          </article>
+        </div>
+      </section>
+      <section class="downloads" id="downloads">
+        <div class="wrap install">
+          <div>
+            <p class="eyebrow">Installation</p>
+            <h2>Get Workbench.</h2>
+            <p>Install your preferred coding CLI separately and connect it from Settings.</p>
+          </div>
+          <div id="builds">
+            <p>For a source checkout, run <code>npm ci</code> and <code>npm start</code> in the project folder.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Agent Workbench</span>
+      <span>Independent desktop software</span>
+    </footer>
+  </body>
+</html>

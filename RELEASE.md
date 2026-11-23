@@ -31,3 +31,7 @@ Run `npm audit --omit=dev` for shipped dependencies and `npm audit` for the full
 ## macOS preview
 
 The **Verify macOS preview** workflow runs unit tests on Intel and Apple silicon Mac runners, packages a ZIP for each CPU, verifies its local signature, and executes a command in the packaged zsh terminal. Download the artifact matching your Mac for testing. For a public Mac release, sign with a Developer ID Application identity, notarize the distribution, staple the ticket to the app, repackage it, and test opening the downloaded ZIP on a clean Mac. Mac previews currently use manual replacement. The Windows release workflow and update feed are separate.
+
+## Landing page
+
+For a local preview with downloads, build the desktop packages, then run `npm run test:site`. For a public website, set `WORKBENCH_GITHUB_REPOSITORY` to the release repository and run the same command. Upload `dist/site/` to your static host. The public build links directly to GitHub Releases so the website can stay in place as you ship new versions.
