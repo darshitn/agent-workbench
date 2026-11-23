@@ -1,0 +1,73 @@
+name: Prepare Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing stable tag, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: windows-2025
+    environment: windows-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Validate tag and install build dependencies
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          if ($env:RELEASE_TAG -cne "v$version" -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'The stable tag must match package.json.' }
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node node_modules/electron/install.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm audit --omit=dev --audit-level=high
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          exit $LASTEXITCODE
+      - name: Build, sign, and upload to a GitHub draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKBENCH_GITHUB_REPOSITORY: ${{ github.repository }}
+          WORKBENCH_WINDOWS_PUBLISHER: ${{ vars.WINDOWS_PUBLISHER }}
+          CSC_LINK: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $existing = gh release view $env:RELEASE_TAG --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -eq 0 -and $existing -ne 'true') { throw 'This version is already published. Bump the version and tag.' }
+          npm run release:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = Get-Item "dist/Agent-Workbench-Setup-$($env:RELEASE_TAG.Substring(1))-x64.exe"
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
+          if ($signature.Status -ne 'Valid') { throw 'The installer signature is not trusted.' }
+          if ($signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -cne $env:WORKBENCH_WINDOWS_PUBLISHER) { throw 'The installer signer does not match WINDOWS_PUBLISHER.' }
+          foreach ($asset in @('latest.yml', "$($installer.Name).blockmap")) {
+            if (!(Test-Path -LiteralPath (Join-Path 'dist' $asset))) { throw "Missing release asset $asset." }
+          }
+          $draft = gh release view $env:RELEASE_TAG --json isDraft,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$draft.isDraft) { throw 'The draft release is missing.' }
+          foreach ($asset in @($installer.Name, 'latest.yml', "$($installer.Name).blockmap")) {
+            if ($asset -cnotin $draft.assets.name) { throw "The draft does not contain $asset." }
+          }
+          gh release edit $env:RELEASE_TAG --draft --notes-file RELEASE-NOTES.md
+          exit $LASTEXITCODE

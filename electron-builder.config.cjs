@@ -1,0 +1,58 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { version } = require('./package.json');
+
+const release = process.argv.includes('always');
+const repository = process.env.WORKBENCH_GITHUB_REPOSITORY;
+const publisherName = process.env.WORKBENCH_WINDOWS_PUBLISHER?.trim();
+if (release) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Use a stable package version for public releases.');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '')) throw new Error('Set WORKBENCH_GITHUB_REPOSITORY to owner/repository.');
+  if (!publisherName) throw new Error('Set WORKBENCH_WINDOWS_PUBLISHER to the Authenticode publisher common name.');
+  if (!process.env.CSC_LINK || !process.env.GH_TOKEN) throw new Error('Configure the signing certificate and GitHub token before preparing a release.');
+  const notes = fs.readFileSync(path.join(__dirname, 'RELEASE-NOTES.md'), 'utf8').trim();
+  if (notes.split(/\r?\n/, 1)[0] !== '# ' + version || !notes.includes('\n')) {
+    throw new Error('Start RELEASE-NOTES.md with # ' + version + ' and include the changes in this version.');
+  }
+}
+const [owner, repo] = (repository || '').split('/');
+
+module.exports = {
+  appId: 'io.agentworkbench.desktop',
+  productName: 'Agent Workbench',
+  executableName: 'AgentWorkbench',
+  directories: { output: 'dist', buildResources: 'build' },
+  files: ['app/**/*', 'package.json'],
+  extraFiles: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
+  asar: true,
+  asarUnpack: ['**/node_modules/node-pty/**/*'],
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true
+  },
+  npmRebuild: false,
+  forceCodeSigning: release,
+  electronDist: 'node_modules/electron/dist',
+  win: {
+    icon: 'build/icon.ico',
+    target: [{ target: 'nsis', arch: ['x64'] }],
+    verifyUpdateCodeSignature: true,
+    ...(release ? { signtoolOptions: { publisherName } } : {})
+  },
+  nsis: {
+    artifactName: 'Agent-Workbench-Setup-${version}-${arch}.${ext}',
+    oneClick: false,
+    perMachine: false,
+    allowElevation: false,
+    deleteAppDataOnUninstall: false
+  },
+  ...(release ? {
+    publish: { provider: 'github', owner, repo, private: false, releaseType: 'draft', vPrefixedTagName: true },
+    releaseInfo: { releaseNotesFile: 'RELEASE-NOTES.md' }
+  } : { publish: null })
+};

@@ -1,0 +1,29 @@
+# Windows release runbook
+
+Agent Workbench ships as a per-user Windows x64 installer. The installer includes Electron and the native terminal library. Users install the [official Windows Codex CLI](https://learn.chatgpt.com/docs/codex/cli) separately. The supported app update channel is stable GitHub Releases.
+
+## Local verification
+
+1. Use Windows x64 and Node.js 24. Run `npm ci`, then `npm test`.
+2. Run `npm run test:desktop` with the official Codex CLI installed. The desktop suite uses test profiles and fixtures for account services.
+3. Run `npm run build:win`, then `npm run test:package` to exercise the archived renderer and packaged native terminal. The unsigned installer in `dist/` is for local testing. It has no update feed and should not be published to end users.
+4. Test installation, first launch, official CLI discovery, and uninstall in a clean Windows VM. Confirm existing `%LOCALAPPDATA%\AgentWorkbench` data is preserved during upgrades and uninstall. Test running PowerShell alongside Codex.
+
+To test the installer manually, copy `dist/Agent-Workbench-Setup-<version>-x64.exe` into the VM and run it. Open **Agent Workbench** from Start, add a test folder, and run `Get-Location` in the PowerShell panel. It should report that folder. **Settings → Updates** shows the installed version and explains that the local build has no update feed. Rebuild and run the installer again for local changes. The desktop suite exercises the update screen with a fixture, while the signed release test below exercises the actual GitHub download and installer.
+
+## First GitHub release
+
+1. Choose a license for the original Workbench code before offering it under an open-source license. Review the third-party notices and privacy note before uploading. Commit source files and the lockfile. The installer and generated files stay out of Git.
+2. Create a public GitHub repository and push the source. Create a GitHub Actions environment named `windows-release`, ideally with a required reviewer. Add `WINDOWS_SIGNING_CERTIFICATE` (base64 of the Windows code-signing PFX), `WINDOWS_SIGNING_PASSWORD` (its password), and the `WINDOWS_PUBLISHER` variable (the certificate's publisher common name). Use a certificate Windows trusts for code signing. If your provider signs through a cloud service or hardware token, configure that provider's signing integration before the first release.
+3. Put the exact version at the top of `RELEASE-NOTES.md`, with user-facing notes below it. Keep the notes readable as plain text. Create and push the corresponding stable tag, for example `v0.1.0`.
+4. Run **Prepare Windows release** from GitHub Actions with that tag. It signs the installer and uploads a draft containing the installer, its block map, and `latest.yml`. Inspect the workflow result, draft and assets. Publish the draft manually when ready. The same files must come from one build.
+5. Point your landing page at the published GitHub Releases page. Keep the GitHub owner, repository, signing identity, and app ID stable for clients already installed.
+
+## Updates and subsequent releases
+
+- Bump the application version and commit the lockfile. Write that release's notes, push the matching tag, and repeat the draft workflow. Never replace already published assets. Fix a bad release by shipping a higher version.
+- Before the public launch, use a separate public staging repository and two successive signed versions. Install the lower version, publish the higher one, and verify the in-app notice, notes, download, restart, and upgraded version. Repeat with an active terminal to check the restart prompt and with an interrupted download to check retry. Retain real test installation results with your release checklist.
+- Workbench checks its release feed after startup and periodically while open. Users can also check in **Settings → Updates**. Download and restart are separate actions so long-running terminals can finish. The installer is checked against the release manifest checksum and the Windows signing publisher.
+- First-time users need the signed installer. Users of the source checkout or unsigned test build must install that signed build once to join the update channel.
+
+The dependency audit currently reports no advisories in the packaged npm dependencies. The stable build tooling still reports a moderate transitive glob-matching advisory. Keep release builds on reviewed tags and check for a compatible builder update before future releases.

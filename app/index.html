@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en" data-appearance="glass">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <title>Agent Workbench</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="workbench.css">
+</head>
+<body>
+  <header class="titlebar">
+    <button class="button sidebar-toggle" id="toggle-sidebar" aria-controls="project-sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar"><span aria-hidden="true" class="sidebar-icon"></span></button>
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Agent Workbench</span>
+    <button class="button title-update" id="update-alert" hidden>Update available</button>
+    <button class="button title-action" id="fullscreen" title="Fullscreen (F11)">Full screen</button>
+  </header>
+  <div class="app-layout">
+    <nav class="projects glass" id="project-sidebar" aria-label="Projects">
+      <button id="home" class="button home-link" aria-current="true">Home</button>
+      <div id="general-section" class="general-section"></div>
+      <div class="projects-title">
+        <h2><button class="button project-section-toggle" id="toggle-projects" aria-expanded="true" aria-controls="projects">Projects <span class="tree-caret" aria-hidden="true"></span></button></h2>
+        <button class="button square" id="add-project" aria-label="Open project folder" title="Open project folder">+</button>
+      </div>
+      <div class="project-list" id="projects"></div>
+      <div id="sidebar-resize" role="separator" tabindex="0" aria-label="Resize project sidebar" aria-orientation="vertical" aria-controls="project-sidebar" title="Drag to resize sidebar"></div>
+      <div class="sidebar-footer">
+        <button class="button" id="settings">Settings</button>
+      </div>
+    </nav>
+    <main class="workspace dashboard" id="dashboard" aria-labelledby="home-title">
+      <header class="workspace-heading">
+        <div class="project-heading"><h1 id="home-title">Home</h1><p>Account limits and token usage</p></div>
+        <div class="row"><button class="button" id="home-accounts">Manage accounts</button><button class="button primary" id="home-refresh">Refresh usage</button></div>
+      </header>
+      <section class="profile-region" aria-labelledby="home-profiles-title">
+        <div class="section-heading"><h2 id="home-profiles-title">Agent profiles</h2></div>
+        <div class="profile-list home-profile-list" id="home-profiles" tabindex="0" role="group" aria-labelledby="home-profiles-title"></div>
+      </section>
+      <section class="glass usage-card" aria-labelledby="usage-title">
+        <header class="usage-heading"><div><h2 id="usage-title">Token usage</h2><p class="muted" id="usage-source" role="status"></p></div>
+          <div class="row usage-filters"><select id="usage-account" aria-label="Usage accounts"></select><select id="usage-period" aria-label="Usage period"><option value="7">7 days</option><option value="30">30 days</option></select></div>
+        </header>
+        <div class="usage-content">
+          <div class="usage-main">
+            <div id="usage-period-total"></div>
+            <div id="usage-chart" class="usage-chart"></div>
+          </div>
+          <div id="usage-summary" class="usage-summary" aria-label="Other token totals"></div>
+        </div>
+      </section>
+      <section aria-labelledby="running-title" class="glass running-card"><div class="section-heading"><h2 id="running-title">Running projects</h2><span class="muted" id="project-shortcut" hidden>Switch with Ctrl+Tab</span></div><div id="running-projects"></div></section>
+      <p class="feedback" id="home-feedback" role="status" aria-live="polite"></p>
+    </main>
+    <main class="workspace" id="project-workspace" hidden>
+      <div class="project-overview">
+        <header class="workspace-heading project-toolbar">
+          <div class="project-heading">
+            <h1 id="project-name">Workspace</h1>
+            <p id="project-path"></p>
+          </div>
+          <div class="workspace-tools" role="group" aria-label="Workspace actions">
+            <button class="button" id="history" disabled>Saved sessions</button>
+            <button class="button" id="refresh">Refresh limits</button>
+            <button class="button" id="accounts">Manage accounts</button>
+          </div>
+        </header>
+        <section class="profile-region" aria-labelledby="account-heading">
+          <div class="section-heading"><h2 id="account-heading">Agent profiles</h2></div>
+          <div id="profiles" class="profile-list" tabindex="0" role="group" aria-labelledby="account-heading"></div>
+          <p id="profile-order-status" class="sr-only" role="status"></p>
+        </section>
+      </div>
+      <section class="terminal-card glass" aria-label="Project terminal">
+        <header class="terminal-header">
+          <div class="terminal-label">
+            <span id="session-indicator" class="session-indicator" aria-hidden="true"></span>
+            <strong id="terminal-name">Terminal</strong>
+            <span id="terminal-status" role="status"></span>
+          </div>
+          <div class="terminal-actions row">
+            <button class="button compact" id="view-context" hidden>View carried context</button>
+            <button class="button compact" id="handoff" hidden>Insert context prompt</button>
+            <button class="button compact" id="retry-terminal" hidden>Retry</button>
+            <button class="button compact" id="new-session" disabled>New Codex</button>
+            <button class="button compact" id="shell" aria-controls="shell-dock" aria-expanded="false" disabled>PowerShell</button>
+            <button class="button compact" id="interrupt-terminal" title="Interrupt (Ctrl+Shift+X)" aria-keyshortcuts="Control+Shift+X" disabled>Interrupt</button>
+            <button class="button compact" id="close-terminal" disabled>Close</button>
+          </div>
+        </header>
+        <div id="terminal" class="terminal-host" hidden><div id="terminal-mount"></div></div>
+        <div id="terminal-empty" class="terminal-empty">
+          <div>
+            <h2 id="empty-title">Open a project folder</h2>
+            <p id="empty-description">Your Codex terminal will open in that folder.</p>
+            <button class="button primary" id="empty-action">Open project</button>
+          </div>
+        </div>
+      </section>
+      <section id="shell-dock" class="terminal-card shell-dock glass" aria-label="Terminal panel" hidden>
+        <header class="shell-toolbar">
+          <div id="shell-tabs" class="shell-tabs" role="group" aria-label="Terminal sessions"></div>
+          <div class="row shell-actions">
+            <button class="button compact" id="shell-new">New terminal</button>
+            <button class="button compact" id="shell-close">Terminate terminal</button>
+            <button class="button compact" id="shell-hide">Hide panel</button>
+          </div>
+        </header>
+        <div id="shell-mount" class="terminal-host"></div>
+      </section>
+      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <dialog class="dialog glass" id="preferences" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">Settings</h2>
+      <button class="button" data-dismiss="preferences">Done</button>
+    </div>
+    <nav class="settings-nav" aria-label="Settings sections">
+      <button class="button section-tab" data-panel="accounts-panel" aria-pressed="true">Accounts</button>
+      <button class="button section-tab" data-panel="projects-panel" aria-pressed="false">Projects</button>
+      <button class="button section-tab" data-panel="display-panel" aria-pressed="false">Appearance</button>
+      <button class="button section-tab" data-panel="runtime-panel" aria-pressed="false">Terminal</button>
+      <button class="button section-tab" data-panel="shortcut-panel" aria-pressed="false">Shortcuts</button>
+      <button class="button section-tab" data-panel="skills-panel" aria-pressed="false">Skills</button>
+      <button class="button section-tab" data-panel="updates-panel" aria-pressed="false">Updates</button>
+    </nav>
+    <div class="dialog-body">
+      <section id="accounts-panel" class="preferences-panel" aria-labelledby="account-profiles-title">
+        <details id="agent-create" class="agent-create">
+          <summary>Add agent profile</summary>
+          <form class="add-account" id="add-account">
+            <div id="agent-presets" class="agent-presets" role="group" aria-label="Agent type"></div>
+            <div class="agent-form-fields">
+              <p class="muted" id="agent-preset-notice"></p>
+              <label for="account-name">Profile name</label>
+              <input id="account-name" maxlength="36" autocomplete="off" required placeholder="Codex 2">
+              <details id="agent-command-options" hidden>
+                <summary id="agent-options-label">Advanced launch options</summary>
+                <div class="agent-launch-fields">
+                  <label for="agent-command">Command or full path</label>
+                  <input id="agent-command" maxlength="1024" autocomplete="off">
+                  <label for="agent-args">Arguments <span class="muted">optional, one per line</span></label>
+                  <textarea id="agent-args" rows="2" maxlength="12000"></textarea>
+                  <p class="muted">Arguments are options passed after the command, such as <code>--version</code>. Leave this blank for a normal launch.</p>
+                </div>
+              </details>
+              <div class="row agent-form-actions">
+                <button class="button" type="button" id="agent-setup-guide">Setup guide</button>
+                <button class="button primary" type="submit">Add profile</button>
+              </div>
+            </div>
+          </form>
+        </details>
+        <div class="account-section-heading">
+          <h3 id="account-profiles-title">Agent profiles</h3>
+          <button class="button compact" type="button" id="settings-refresh-limits">Refresh limits</button>
+        </div>
+        <div id="account-settings"></div>
+      </section>
+      <section id="projects-panel" class="preferences-panel" hidden>
+        <div id="project-settings"></div>
+      </section>
+      <section id="display-panel" class="preferences-panel" hidden>
+        <div class="setting"><label for="appearance">Appearance</label><select id="appearance"><option value="glass">Glass</option><option value="solid">Solid</option></select></div>
+        <div class="setting"><label for="usage-mode">Display limits as</label><select id="usage-mode"><option value="used">Used</option><option value="remaining">Remaining</option></select></div>
+        <div class="setting"><label for="font-size">Terminal font size</label><input id="font-size" type="number" min="11" max="22" step="1"></div>
+      </section>
+      <section id="runtime-panel" class="preferences-panel" hidden>
+        <div class="setting"><div><h3>Codex CLI</h3><p class="muted" id="runtime-version"></p></div><button class="button" id="update-runtime">Check for update</button></div>
+        <div class="setting"><label for="sandbox-mode">Windows sandbox</label><select id="sandbox-mode"><option value="auto">Automatic</option><option value="elevated">Administrator setup</option><option value="unelevated">Non-admin</option></select></div>
+        <p class="muted runtime-help" id="sandbox-help"></p>
+        <button class="button" id="check-sandbox">Check sandbox</button>
+        <p class="muted runtime-help">Changes apply when a terminal starts.</p>
+      </section>
+      <section id="shortcut-panel" class="preferences-panel" hidden>
+        <div class="shortcut-toolbar"><p class="muted">Select a shortcut to record a new key combination.</p><button class="button" id="shortcut-reset-all">Reset all</button></div>
+        <div id="shortcut-list"></div>
+        <p class="dialog-feedback" id="shortcut-feedback" role="status"></p>
+      </section>
+      <section id="skills-panel" class="preferences-panel" hidden>
+        <div class="skill-toolbar">
+          <div><h3>Shared skills</h3><p class="muted">One library for every Codex account on this PC.</p></div>
+          <div class="row skill-actions">
+            <button class="button" id="skill-import">Import folder</button>
+          </div>
+        </div>
+        <section class="skill-library" aria-label="Skill library">
+          <div class="skill-library-head">
+            <input id="skill-search" type="search" placeholder="Find a skill" aria-label="Find a skill">
+            <p id="skill-count" class="muted" role="status"></p>
+          </div>
+          <ul id="skill-list" aria-label="Shared skills"></ul>
+          <div class="skill-library-foot">
+            <p class="muted">If a skill is missing from /skills, start a new Codex terminal.</p>
+            <button class="button compact" id="skill-folder">Open shared folder</button>
+          </div>
+        </section>
+      </section>
+      <section id="updates-panel" class="preferences-panel" hidden aria-labelledby="app-update-title">
+        <div class="app-update-heading">
+          <div><h3 id="app-update-title">Workbench updates</h3><p class="muted" id="app-update-version"></p></div>
+          <button class="button" id="app-update-check">Check for updates</button>
+        </div>
+        <p class="muted" id="app-update-status" role="status"></p>
+        <div class="app-update-release" id="app-update-release" hidden>
+          <h4 id="app-update-release-title"></h4>
+          <p class="muted" id="app-update-date"></p>
+          <div id="app-update-notes"></div>
+        </div>
+        <progress id="app-update-progress" max="100" aria-label="Update download progress" hidden></progress>
+        <button class="button primary" id="app-update-action" hidden>Download update</button>
+      </section>
+      <p class="dialog-feedback" id="settings-feedback" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <dialog class="dialog glass" id="context-dialog" aria-labelledby="context-title">
+    <div class="dialog-header"><h2 id="context-title">Carried context</h2><button class="button" data-dismiss="context-dialog">Done</button></div>
+    <div class="dialog-body"><p class="muted">This is the recent context available to the new conversation. Send a prompt when you’re ready to continue.</p><pre id="context-content"></pre></div>
+  </dialog>
+  <dialog class="dialog glass" id="saved" aria-labelledby="saved-title">
+    <div class="dialog-header">
+      <h2 id="saved-title">Saved sessions</h2>
+      <button class="button" data-dismiss="saved">Done</button>
+    </div>
+    <div class="dialog-body">
+      <p class="muted" id="saved-project"></p>
+      <div class="saved-filters">
+        <input id="saved-search" type="search" aria-label="Search chat titles" placeholder="Search chat titles" autofocus>
+        <select id="saved-account" aria-label="Filter by account"></select>
+        <select id="saved-scope" aria-label="Filter by archive status">
+          <option value="active">Active chats</option><option value="archived">Archived chats</option><option value="all">All chats</option>
+        </select>
+      </div>
+      <div class="saved-grid">
+        <div class="saved-results">
+          <div id="session-list" aria-label="Matching chats"></div>
+          <p id="saved-loading" class="muted" role="status"></p>
+          <button id="saved-reload" class="button" hidden>Retry loading history</button>
+        </div>
+        <section id="saved-preview" aria-label="Chat preview"></section>
+      </div>
+      <p id="saved-feedback" class="dialog-feedback" role="status"></p>
+    </div>
+  </dialog>
+  <dialog class="dialog glass small-dialog" id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="dialog-header"><h2 id="confirm-title"></h2></div>
+      <div class="dialog-body">
+        <p id="confirm-text"></p>
+        <div class="row dialog-buttons"><button class="button" value="cancel" autofocus>Cancel</button><button class="button primary" id="confirm-action" value="accept"></button></div>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog glass small-dialog" id="rename" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <div class="dialog-header"><h2 id="rename-title">Rename account</h2></div>
+      <div class="dialog-body">
+        <label for="rename-input">Profile name</label>
+        <input id="rename-input" maxlength="36" required>
+        <p id="rename-feedback" class="dialog-feedback" role="status"></p>
+        <div class="row dialog-buttons"><button class="button" type="button" data-dismiss="rename">Cancel</button><button class="button primary" type="submit">Save</button></div>
+      </div>
+    </form>
+  </dialog>
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <div id="chat-menu" class="chat-menu glass" role="menu" aria-label="Chat actions" popover="manual" hidden></div>
+  <dialog class="dialog glass small-dialog" id="project-edit" aria-labelledby="project-edit-title">
+    <form id="project-edit-form">
+      <div class="dialog-header"><h2 id="project-edit-title">Edit project</h2></div>
+      <div class="dialog-body project-edit-fields">
+        <label for="project-edit-name">Display name</label>
+        <input id="project-edit-name" maxlength="80" required>
+        <p class="muted project-edit-path" id="project-edit-path"></p>
+        <label for="project-edit-section">Section</label>
+        <input id="project-edit-section" list="project-sections" maxlength="40" placeholder="Ungrouped">
+        <datalist id="project-sections"></datalist>
+        <p id="project-edit-feedback" class="dialog-feedback" role="status"></p>
+        <div class="row dialog-buttons"><button class="button" type="button" data-dismiss="project-edit">Cancel</button><button class="button primary" type="submit">Save</button></div>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog glass small-dialog" id="delete-chat" aria-labelledby="delete-chat-title" aria-describedby="delete-chat-message">
+    <form id="delete-chat-form">
+      <div class="dialog-header"><h2 id="delete-chat-title">Delete chat?</h2></div>
+      <div class="dialog-body">
+        <p id="delete-chat-message"></p>
+        <p class="dialog-feedback" id="delete-chat-feedback" role="status"></p>
+        <div class="row dialog-buttons">
+          <button class="button" type="button" id="delete-chat-cancel" data-dismiss="delete-chat" autofocus>Cancel</button>
+          <button class="button primary" type="submit" id="delete-chat-submit">Delete permanently</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="dialog glass small-dialog" id="chat-rename" aria-labelledby="chat-rename-title">
+    <form id="chat-rename-form">
+      <div class="dialog-header"><h2 id="chat-rename-title">Rename chat</h2></div>
+      <div class="dialog-body"><label for="chat-name-input">Chat title</label><input id="chat-name-input" maxlength="100" required>
+        <p id="chat-rename-feedback" class="dialog-feedback" role="status"></p>
+        <div class="row dialog-buttons"><button class="button" type="button" data-dismiss="chat-rename">Cancel</button><button class="button primary" type="submit">Save</button></div>
+      </div>
+    </form>
+  </dialog>
+  <script src="icons.js"></script>
+  <script src="shortcuts.js"></script>
+  <script src="chats.js"></script>
+  <script src="shortcut-ui.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="shell-dock.js"></script>
+  <script src="app-update.js"></script>
+  <script src="usage-summary.js"></script>
+  <script src="agent-catalog.js"></script>
+  <script src="agent-profiles.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

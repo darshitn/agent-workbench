@@ -1,0 +1,17 @@
+/bin/
+/obj/
+/node_modules/
+/out/
+/dist/
+/.agent-workbench/
+.npmrc
+*.pfx
+*.p12
+*.key
+*.pem
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.user
