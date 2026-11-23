@@ -9,6 +9,7 @@ const { projectKey, uuid } = require('./storage.cjs');
 const { writeProjectHandoff } = require('./handoff.cjs');
 
 function managedCodex(root, arch = process.arch) {
+  if (process.platform !== 'win32') return null;
   const target = arch === 'arm64' ? 'aarch64' : 'x86_64';
   const base = path.join(root, 'obj', 'codex-runtime');
   try {
@@ -20,6 +21,11 @@ function managedCodex(root, arch = process.arch) {
 }
 
 function locateCodex(env = process.env, root = path.join(__dirname, '..')) {
+  if (process.platform === 'darwin') {
+    const { customCli } = require('./custom-cli.cjs');
+    try { return customCli({ command: env.AGENT_WORKBENCH_CODEX || 'codex', args: [] }, env).command; }
+    catch { return null; }
+  }
   const fromPath = (env.PATH ?? '').split(path.delimiter).filter(Boolean).map(folder => path.join(folder, 'codex.exe'));
   const native = env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe');
   return [env.AGENT_WORKBENCH_CODEX, managedCodex(root)?.exe, ...fromPath, native]
@@ -30,6 +36,11 @@ function locateCodex(env = process.env, root = path.join(__dirname, '..')) {
 function profileEnv(home, parent = process.env) {
   const env = Object.fromEntries(Object.entries(parent).filter(([key]) =>
     !/^(CODEX_|OPENAI_API_KEY$|OPENAI_BASE_URL$|OPENAI_ORG_ID$|OPENAI_PROJECT_ID$|OPENAI_ACCESS_TOKEN$|CHATGPT_)/i.test(key)));
+  if (process.platform === 'darwin') {
+    // Finder launches inherit a minimal PATH. Node-based CLI launchers also need their interpreter.
+    env.PATH = [...new Set([...(env.PATH || '').split(':').filter(Boolean), '/opt/homebrew/bin', '/usr/local/bin',
+      path.join(require('node:os').homedir(), '.local', 'bin')])].join(':');
+  }
   if (home) {
     env.CODEX_HOME = home;
     env.CODEX_SQLITE_HOME = home;

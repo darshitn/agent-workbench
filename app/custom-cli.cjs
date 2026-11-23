@@ -22,6 +22,18 @@ function validateCustomCommand(input) {
 
 function customCli(input, env = process.env, fallback = []) {
   const { name, args, absolute } = validateCustomCommand(input);
+  if (process.platform === 'darwin') {
+    const folders = (env.PATH || '').split(':').filter(folder => path.isAbsolute(folder));
+    if (env.HOME) folders.push(path.join(env.HOME, '.local', 'bin'));
+    folders.push('/opt/homebrew/bin', '/usr/local/bin');
+    for (const file of absolute ? [name] : folders.map(folder => path.join(folder, name))) {
+      try {
+        fs.accessSync(file, fs.constants.X_OK);
+        if (fs.statSync(file).isFile()) return { label: path.basename(file), command: file, args, extraEnv: {} };
+      } catch { /* Continue searching the executable path. */ }
+    }
+    throw new Error('Executable not found. Install the CLI or enter its full path.');
+  }
   const extension = path.extname(name).toLowerCase();
   const suffixes = ['.exe', '.com', '.cmd', '.bat', '.ps1'];
   if (absolute && extension && !suffixes.includes(extension)) {
@@ -48,7 +60,8 @@ function customCli(input, env = process.env, fallback = []) {
         const shell = path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
         // Transfer the command and its arguments as data, without interpolating shell code.
         const script = '$cli = ConvertFrom-Json $env:WORKBENCH_CUSTOM_CLI; Remove-Item Env:WORKBENCH_CUSTOM_CLI; ' +
-          '$cliArgs = @($cli.args); & $cli.file @cliArgs';
+          '$cliArgs = @($cli.args); & $cli.file @cliArgs; $ok = $?; ' +
+          'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }; if (-not $ok) { exit 1 }';
         return {
           label, command: shell,
           args: ['-NoLogo', '-NoProfile', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],

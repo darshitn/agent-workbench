@@ -15,7 +15,7 @@ function shellDock(projectId) {
 
 function addShellView(view) {
   const dock = shellDock(view.projectId);
-  if (!view.label) view.label = 'PowerShell ' + dock.next++;
+  if (!view.label) view.label = (state.platform === 'darwin' ? 'zsh ' : 'PowerShell ') + dock.next++;
   dock.views.set(view.id, view);
   dock.active = view;
 }

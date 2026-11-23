@@ -1,6 +1,6 @@
 # Agent Workbench
 
-A Windows desktop workspace for managing local projects and working in an embedded Codex terminal. Use the PowerShell button in the terminal toolbar to open or hide a bottom panel for the selected project. **New PowerShell terminal** adds a shell tab in that folder. **Terminate PowerShell terminal** closes the selected shell. Hiding the panel keeps its shells running, and these controls are independent of the Codex terminal above.
+A desktop workspace for local projects, coding agents, and Codex accounts. The terminal toolbar opens a bottom panel for the selected project. Add a tab to start PowerShell on Windows or zsh on macOS. Close a tab to terminate that shell. Hiding the panel keeps its shells running, and these controls are independent of the Codex terminal above.
 
 Agent Workbench is an independent project. It uses the official Codex CLI and is not an OpenAI product.
 
@@ -18,9 +18,16 @@ Workbench releases appear in **Settings → Updates** with their release notes. 
 
 See the [privacy note](PRIVACY.md) for local data locations and the [release runbook](RELEASE.md) for building and signing the installer.
 
+## macOS preview
+
+Build on a Mac running the architecture you want to distribute. From the repository, run `npm ci`, `npm test`, `npm run build:mac`, then `npm run test:package`. The ZIP in `dist/` contains `AgentWorkbench.app`. Extract it and move the app to Applications. The embedded project shell is a login zsh. Install any coding CLI separately. Workbench searches PATH, Homebrew directories and `~/.local/bin`. A custom profile can use an absolute executable path. For Codex, a source launch can also set `AGENT_WORKBENCH_CODEX`.
+
+The macOS preview workflow builds and smoke-tests the app on both Apple silicon and Intel runners. Native preview builds use an ad hoc signature for local testing. Public macOS distribution still needs Developer ID signing, notarization and a clean-machine launch test. Install newer previews manually. The existing in-app release channel serves Windows.
+
+
 ## Run from source
 
-Install Node.js 22.12 or later with npm and the official Codex CLI for Windows. Then double-click **Start-Workbench.cmd**. The launcher installs the locked desktop dependencies and the official stable Codex CLI when needed. It uses the managed CLI before the system PATH. To select a specific Codex installation, set `AGENT_WORKBENCH_CODEX` to the full path of its `codex.exe` before opening the launcher.
+On Windows, install Node.js 22.12 or later with npm and the official Codex CLI. Then double-click **Start-Workbench.cmd**. The launcher installs the locked desktop dependencies and the official stable Codex CLI when needed. It uses the managed CLI before the system PATH. To select a specific Codex installation, set `AGENT_WORKBENCH_CODEX` to the full path of its `codex.exe` before opening the launcher.
 
 Add a project folder from the left sidebar. The terminal opens in that directory. Opening another project keeps the other terminals running. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to move between running projects. Workbench runs supported Codex CLIs in foreground mode so long Windows profile paths work. Use **Manage accounts** to add separate profiles, open the browser sign-in flow, or copy a sign-in link. The account cards show the usage windows the service reports. Settings controls the terminal font, black glass or solid surfaces, and how usage percentages are displayed. Use `/model` in the Codex terminal to select its model.
 

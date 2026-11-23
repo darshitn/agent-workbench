@@ -24,17 +24,29 @@ function temp(t) {
 
 test('custom CLI resolves an installed executable without running a shell command string', t => {
   const root = temp(t);
-  const executable = path.join(root, 'test-agent.exe');
-  fs.writeFileSync(executable, '');
+  const executable = path.join(root, process.platform === 'darwin' ? 'test-agent' : 'test-agent.exe');
+  fs.writeFileSync(executable, '', { mode: 0o755 });
   const env = { PATH: root };
   const args = ['folder with spaces', 'literal & character'];
   assert.deepEqual(customCli({ command: 'test-agent', args }, env), {
     label: 'test-agent', command: executable, args, extraEnv: {}
   });
-  assert.equal(customCli({ command: 'test-agent', args }, { Path: root }).command, executable);
+  if (process.platform === 'win32') assert.equal(customCli({ command: 'test-agent', args }, { Path: root }).command, executable);
   assert.throws(() => customCli({ command: 'test-agent --flag', args: [] }, env), /Put arguments below/);
   assert.throws(() => customCli({ command: '..\\test-agent', args: [] }, env), /full path/);
   assert.throws(() => customCli({ command: 'missing', args: [] }, env), /Executable not found/);
+});
+
+test('Windows command wrappers return the native process exit code', { skip: process.platform !== 'win32' }, t => {
+  const root = temp(t);
+  const command = path.join(root, 'status.cmd');
+  fs.writeFileSync(command, '@exit /b 7\r\n');
+  const cli = customCli({ command, args: [] });
+  const result = require('node:child_process').spawnSync(cli.command, cli.args, {
+    env: { ...process.env, ...cli.extraEnv }, windowsHide: true
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 7);
 });
 
 test('skill removal targets only listed skill folders in the shared library', async t => {
@@ -62,7 +74,7 @@ test('legacy projects import once and preferences persist independently', t => {
   fs.writeFileSync(path.join(root, 'recent-projects.txt'), fixture + '\n');
   const store = storeAt(root);
   const id = store.snapshot().selectedProject;
-  assert.equal(store.addProject(fixture.toUpperCase()).id, id);
+  assert.equal(store.addProject(process.platform === 'win32' ? fixture.toUpperCase() : fixture).id, id);
   assert.equal(store.snapshot().projects.length, 1);
   const first = store.snapshot().accounts[0];
   const second = store.addAccount('  Research  ');
@@ -135,7 +147,10 @@ test('Codex children get isolated storage without inherited provider credentials
   const env = profileEnv('new-profile', {
     CodeX_Home: 'old', CODEX_TOKEN: 'old', OPENAI_API_KEY: 'old', CHATGPT_TOKEN: 'old', PATH: 'good'
   });
-  assert.deepEqual(env, { PATH: 'good', CODEX_HOME: 'new-profile', CODEX_SQLITE_HOME: 'new-profile' });
+  const { PATH, ...profile } = env;
+  assert.deepEqual(profile, { CODEX_HOME: 'new-profile', CODEX_SQLITE_HOME: 'new-profile' });
+  assert.equal(PATH.split(path.delimiter)[0], 'good');
+  if (process.platform === 'darwin') assert.ok(PATH.split(':').includes('/opt/homebrew/bin'));
 });
 
 test('Codex RPC ignores stray output and continues handling valid responses', async t => {

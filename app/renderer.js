@@ -51,7 +51,7 @@ function activate(view) {
 }
 
 function disposeView(view) {
-  if (!view) return;
+  if (!view || sessions.get(view.id) !== view) return;
   if (live === view) activate(null);
   if (dockTerminal(view)) removeShellView(view);
   else if (view.kind === 'agent') agentViews.delete(agentViewKey(view.projectId, view.accountId));
@@ -129,8 +129,23 @@ function activeProject() { return projectFor(state?.selectedProject); }
 function codexAccounts() { return state.accounts.filter(isCodexAccount); }
 function agentViewKey(projectId, accountId) { return projectId + ':' + accountId; }
 function viewForProject(projectId, snapshot = state) {
-  return agentViews.get(agentViewKey(projectId, snapshot.agentSelections?.[projectId])) || views.get(projectId);
+  const selected = snapshot.agentSelections?.[projectId];
+  return selected ? agentViews.get(agentViewKey(projectId, selected)) : views.get(projectId);
 }
+function runningProjectView(projectId) {
+  const selected = viewForProject(projectId);
+  if (selected && !selected.exited) return selected;
+  return [...sessions.values()].find(view => view.projectId === projectId && !dockTerminal(view) && !view.exited);
+}
+
+async function focusRunningProject(projectId) {
+  const view = runningProjectView(projectId);
+  if (!view) return;
+  if (view === viewForProject(projectId)) return focusProject(projectId);
+  const snapshot = await api.selectAgent(projectId, view.kind === 'agent' ? view.accountId : null);
+  return focusProject(projectId, snapshot);
+}
+
 function accountIdFor(projectId) {
   const choice = state.positions[projectId]?.accountId || state.settings.defaultAccount;
   return isCodexAccount(accountFor(choice)) ? choice : codexAccounts()[0]?.id;
@@ -458,13 +473,13 @@ function renderDashboard() {
   const running = byId('running-projects');
   running.replaceChildren();
   for (const projectId of new Set([...views.keys(), ...[...agentViews.values()].map(view => view.projectId)])) {
-    const view = viewForProject(projectId);
+    const view = runningProjectView(projectId);
     if (!view) continue;
     const project = projectFor(view.projectId);
     if (!project || view.exited) continue;
-    const item = button('', () => run(() => focusProject(project.id)), 'running-project');
+    const item = button('', () => run(() => focusRunningProject(project.id)), 'running-project');
     item.append(node('strong', '', workspaceName(project)),
-      node('span', 'muted', accountFor(view.accountId)?.name || 'PowerShell'));
+      node('span', 'muted', accountFor(view.accountId)?.name || 'Project shell'));
     running.append(item);
   }
   byId('project-shortcut').hidden = running.children.length < 2;
@@ -483,10 +498,11 @@ function showEmpty(title, description, name, action) {
 
 function renderTerminal() {
   const project = activeProject();
-  const account = accountFor(live?.accountId);
+  const selectedAgent = accountFor(state.agentSelections?.[project?.id]);
+  const account = accountFor(live?.accountId) || selectedAgent;
   byId('history').disabled = !project || busy;
-  byId('new-session').disabled = !project || busy || (live?.kind !== 'agent' && (!state.cli || !accountIdFor(project.id)));
-  const newLabel = live?.kind === 'agent' ? 'Start a new ' + profilePreset(account).name + ' terminal' : 'New Codex chat';
+  byId('new-session').disabled = !project || busy || (!selectedAgent && (!state.cli || !accountIdFor(project.id)));
+  const newLabel = selectedAgent ? 'Start a new ' + profilePreset(account).name + ' terminal' : 'New Codex chat';
   byId('new-session').title = newLabel;
   byId('new-session').setAttribute('aria-label', newLabel);
   byId('shell').disabled = !project || busy;
@@ -507,11 +523,13 @@ function renderTerminal() {
     byId('terminal-empty').hidden = true;
   } else if (!project) {
     showEmpty('Open a project folder', 'Your Codex terminal will open in that folder.', 'Open project', addProject);
+  } else if (selectedAgent) {
+    showEmpty('Open ' + selectedAgent.name, 'Start a terminal in this project folder.', 'Open terminal', () => openProject(project.id));
   } else if (!codexAccounts().length) {
     showEmpty('Add a Codex account', 'Create a profile to open Codex in this project.', 'Manage accounts',
       () => showSettings('accounts-panel'));
   } else if (!state.cli) {
-    showEmpty('Install the Codex CLI', 'Install the official Windows CLI, then reopen Workbench. You can still use the PowerShell panel.',
+    showEmpty('Install the Codex CLI', 'Install the Codex CLI, then reopen Workbench. You can use the project shell now.',
       'Codex installation instructions', api.openCodexInstructions);
   } else {
     showEmpty('Open Codex', 'Resume the latest saved session for this project.', 'Open terminal',
@@ -669,8 +687,8 @@ async function openProject(id) {
 }
 
 async function newProjectChat(project) {
-  const active = viewForProject(project.id);
-  if (active?.kind === 'agent') return switchTerminal(project.id, active.accountId, 'agent');
+  const agentId = state.agentSelections?.[project.id];
+  if (agentId) return switchTerminal(project.id, agentId, 'agent');
   const selectedAccount = views.get(project.id)?.accountId || accountIdFor(project.id);
   if (!state.cli || !selectedAccount) throw new Error('Add a Codex account and install the CLI to start a chat.');
   return switchTerminal(project.id, selectedAccount, 'new');
@@ -682,7 +700,7 @@ async function addProject() {
   if (!result) return;
   if (viewForProject(result.id, result.state)) return focusProject(result.id, result.state);
   update(result.state);
-  return switchTerminal(result.id, accountIdFor(result.id), 'codex', null, true);
+  return openProject(result.id);
 }
 
 async function chooseAccount(id) {
@@ -731,7 +749,7 @@ function renderSkillLibrary() {
   if (!matches.length) {
     const empty = node('li', 'skill-empty');
     empty.append(node('strong', '', filter ? 'No matching skills' : 'No shared skills yet'),
-      node('p', 'muted', filter ? 'Try a different name.' : 'Create a skill or import a folder containing a SKILL.md.'));
+      node('p', 'muted', filter ? 'Try a different name.' : 'Import a folder containing a SKILL.md file.'));
     list.append(empty);
     return;
   }
@@ -741,12 +759,13 @@ function renderSkillLibrary() {
     entry.append(icon, node('strong', '', name));
     if (removable) {
       const remove = iconButton('trash', 'Delete ' + name, () => run(async () => {
+        const trash = state.platform === 'darwin' ? 'Trash' : 'the Recycle Bin';
         if (!await confirmAction('Delete ' + name + '?',
-          'This moves the shared skill folder to the Recycle Bin and removes it from all Workbench accounts.', 'Move to Recycle Bin')) return;
+          'This moves the shared skill folder to ' + trash + ' and removes it from all Workbench accounts.', 'Move to ' + (state.platform === 'darwin' ? 'Trash' : 'Recycle Bin'))) return;
         await api.deleteSkill(name);
         await renderSharedSkills();
         byId('skill-search').focus();
-        notice(name + ' moved to the Recycle Bin.');
+        notice(name + ' moved to ' + trash + '.');
       }), 'skill-delete');
       entry.append(remove);
     }
@@ -861,7 +880,7 @@ function accountSettingsRow(account) {
 }
 
 async function removeWorkspace(project) {
-  const running = viewForProject(project.id);
+  const running = runningProjectView(project.id);
   const terminalWarning = (running && !running.exited) || shellDocks.get(project.id)?.views.size
     ? ' Its terminals will close.' : '';
   if (!await confirmAction('Remove ' + workspaceName(project) + '?',
@@ -1243,12 +1262,12 @@ async function savedSessions() {
 }
 
 function cycleWorkspace(offset) {
-  const all = [state.general, ...state.projects].filter(project => project && viewForProject(project.id) && !viewForProject(project.id).exited);
+  const all = [state.general, ...state.projects].filter(project => project && runningProjectView(project.id));
   if (busy || !all.length) return;
   const current = all.findIndex(project => project.id === live?.projectId);
   const index = current < 0 ? (offset < 0 ? all.length - 1 : 0) :
     (current + offset + all.length) % all.length;
-  return focusProject(all[index].id);
+  return focusRunningProject(all[index].id);
 }
 
 function setupShortcutDispatch() {
@@ -1403,6 +1422,7 @@ function connect() {
 
 void run(async () => {
   state = await api.bootstrap();
+  byId('windows-sandbox').hidden = state.platform === 'darwin';
   connect();
   const running = await api.listTerminals();
   for (const { backlog, ...entry } of running) createView(entry).terminal.write(backlog);

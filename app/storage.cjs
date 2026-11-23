@@ -9,7 +9,7 @@ const { validateCustomCommand } = require('./custom-cli.cjs');
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const defaults = { appearance: 'glass', usage: 'used', fontSize: 14, sandbox: 'auto', sidebarCollapsed: false };
-const projectKey = value => path.resolve(value).toLowerCase();
+const projectKey = value => process.platform === 'win32' ? path.resolve(value).toLowerCase() : path.resolve(value);
 
 function atomicJson(file, value) {
   const temporary = file + '.' + randomUUID() + '.tmp';

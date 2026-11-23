@@ -170,10 +170,12 @@
       </section>
       <section id="runtime-panel" class="preferences-panel" hidden>
         <div class="setting"><div><h3>Codex CLI</h3><p class="muted" id="runtime-version"></p></div><button class="button" id="update-runtime">Check for update</button></div>
+        <div id="windows-sandbox">
         <div class="setting"><label for="sandbox-mode">Windows sandbox</label><select id="sandbox-mode"><option value="auto">Automatic</option><option value="elevated">Administrator setup</option><option value="unelevated">Non-admin</option></select></div>
         <p class="muted runtime-help" id="sandbox-help"></p>
         <button class="button" id="check-sandbox">Check sandbox</button>
         <p class="muted runtime-help">Changes apply when a terminal starts.</p>
+        </div>
       </section>
       <section id="shortcut-panel" class="preferences-panel" hidden>
         <div class="shortcut-toolbar"><p class="muted">Select a shortcut to record a new key combination.</p><button class="button" id="shortcut-reset-all">Reset all</button></div>

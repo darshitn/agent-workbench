@@ -1,0 +1,34 @@
+name: Verify macOS preview
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:mac
+      - name: Verify the app signature
+        run: |
+          bundles=(dist/mac*/AgentWorkbench.app)
+          codesign --verify --deep --strict --verbose=2 "${bundles[0]}"
+      - run: npm run test:package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-workbench-${{ runner.arch }}-macos
+          path: dist/*-mac-*.zip
+          if-no-files-found: error

@@ -1,16 +1,18 @@
 {
   "name": "agent-workbench",
   "version": "0.1.0",
-  "description": "An independent Windows workspace for Codex CLI projects, accounts, and PowerShell.",
+  "description": "A desktop workspace for coding agents, local projects, and terminals.",
   "author": "Agent Workbench contributors",
   "engines": { "node": ">=22.12" },
   "private": true,
   "main": "app/entry.cjs",
   "scripts": {
+    "prestart": "node scripts/prepare-mac-pty.cjs",
     "start": "electron .",
     "test": "node --test tests/*.test.cjs",
     "test:desktop": "electron tests/desktop.cjs",
     "test:package": "electron tests/packaged.cjs",
+    "build:mac": "electron-builder --config electron-builder.config.cjs --mac zip --publish never",
     "build:win": "electron-builder --config electron-builder.config.cjs --win --x64 --publish never",
     "release:win": "electron-builder --config electron-builder.config.cjs --win --x64 --publish always"
   },

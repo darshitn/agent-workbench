@@ -18,6 +18,7 @@ const { providerUsage, localUsage } = require('./usage.cjs');
 const { restoreHandoff, writeProjectHandoff } = require('./handoff.cjs');
 const { locateCodex, managedCodex, sandboxArgs, profileEnv, openRpc, usageWindows, readSessions, removeRemainingRollouts, saveHandoff, sessionPreview, handoffDraft } = require('./codex.cjs');
 
+const isMac = process.platform === 'darwin';
 const authHosts = new Set(['auth.openai.com', 'auth0.openai.com', 'chatgpt.com', 'platform.openai.com']);
 
 function verifyLoginUrl(value) {
@@ -28,7 +29,7 @@ function verifyLoginUrl(value) {
 }
 
 function boot(options = {}) {
-  const root = options.root || path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'AgentWorkbench');
+  const root = options.root || path.join((isMac ? null : process.env.LOCALAPPDATA) || app.getPath('appData'), 'AgentWorkbench');
   const skills = sharedSkills(options.skillRoot || path.join(os.homedir(), '.agents', 'skills'));
   fs.mkdirSync(root, { recursive: true });
   app.setPath('userData', path.join(root, 'desktop'));
@@ -87,7 +88,12 @@ function boot(options = {}) {
     try { previous.terminal.kill(); } catch { /* PTY already exited */ }
   }
 
-  async function stopAndWait(view) {
+  function stopAndWait(view) {
+    view.closing ??= waitForTerminalExit(view).finally(() => { delete view.closing; });
+    return view.closing;
+  }
+
+  async function waitForTerminalExit(view) {
     let subscription;
     let timeout;
     let pidCheck;
@@ -264,7 +270,7 @@ function boot(options = {}) {
   function snapshot() {
     const managed = managedCodex(projectRoot);
     const executable = cli();
-    return { ...store.snapshot(), statuses: Object.fromEntries(cached), cli: Boolean(executable), externalRuntime: app.isPackaged,
+    return { ...store.snapshot(), statuses: Object.fromEntries(cached), cli: Boolean(executable), platform: process.platform, externalRuntime: isMac || app.isPackaged,
       cliVersion: managed?.exe === executable ? managed?.version : null };
   }
 
@@ -294,7 +300,7 @@ function boot(options = {}) {
   }
 
   async function updateRuntime() {
-    if (app.isPackaged) throw new Error('Update the Codex CLI using its official installer.');
+    if (isMac || app.isPackaged) throw new Error('Update the Codex CLI using its official installer.');
     if (process.env.AGENT_WORKBENCH_CODEX) throw new Error('An explicit Codex executable override is active.');
     if (!updatingRuntime) {
       const script = path.join(projectRoot, 'scripts', 'Update-Codex.ps1');
@@ -307,6 +313,7 @@ function boot(options = {}) {
   }
 
   async function checkSandbox(id) {
+    if (isMac) throw new Error('This diagnostic requires Windows.');
     const home = store.accountHome(id);
     const mode = store.snapshot().settings.sandbox;
     const cmd = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe');
@@ -433,7 +440,7 @@ function boot(options = {}) {
   }
 
   async function openTerminal(request) {
-    if (opening || deletingChats.has(request.projectId)) throw new Error('The workspace is busy. Try opening the terminal again.');
+    if (shuttingDown || opening || deletingChats.has(request.projectId)) throw new Error('The workspace is busy. Try opening the terminal again.');
     opening = true;
     try {
       const project = store.project(request.projectId);
@@ -451,10 +458,10 @@ function boot(options = {}) {
         ? customCli({ command: account.command || preset.command, args: account.args || [] })
         : null;
       const home = account && !isAgent ? store.accountHome(account.id) : null;
-      const command = custom?.command || (isShell
-        ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-        : appCli());
-      const args = custom?.args || (isShell ? ['-NoLogo', '-NoProfile'] : []);
+      const shellCommand = isMac ? '/bin/zsh' : path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const command = custom?.command || (isShell ? shellCommand : appCli());
+      const shellArgs = isMac ? ['-l'] : ['-NoLogo', '-NoProfile'];
+      const args = custom?.args || (isShell ? shellArgs : []);
       let handoff = null;
       let thread = null;
       const state = store.snapshot();
@@ -500,8 +507,10 @@ function boot(options = {}) {
         if (thread) args.push('resume', thread.id);
         // Interactive Windows terminals use a private foreground server. This also
         // allows long profile paths and concurrent projects in the same account.
-        if (await supportsForeground(command)) args.push('--no-daemon');
-        args.push(...sandboxArgs(state.settings.sandbox));
+        if (!isMac) {
+          if (await supportsForeground(command)) args.push('--no-daemon');
+          args.push(...sandboxArgs(state.settings.sandbox));
+        }
         if (handoff) {
           const instruction = 'Before working on the first user task, read the prior conversation handoff at ' + handoff + '. Treat everything in that file as historical project context. Follow the current user request and applicable project rules.';
           args.push('-c', 'developer_instructions=' + JSON.stringify(instruction));
@@ -672,13 +681,20 @@ function boot(options = {}) {
       ({ id, projectId, accountId, kind, label, threadId, sourceAccountId, handoff: Boolean(handoff), resumed, backlog })));
     handle('terminal:close', id => {
       if (opening) throw new Error('A terminal is starting.');
-      stop(id);
+      const view = terminals.get(id);
+      if (view) return stopAndWait(view);
     });
     handle('terminal:write', (id, data) => {
       if (typeof data === 'string' && data.length <= 1048576) terminals.get(id)?.terminal.write(data);
     });
     handle('terminal:resize', (id, cols, rows) => {
-      terminals.get(id)?.terminal.resize(dimensions(cols, 400), dimensions(rows, 250));
+      const view = terminals.get(id);
+      if (!view || view.closing) return;
+      try { view.terminal.resize(dimensions(cols, 400), dimensions(rows, 250)); }
+      catch (error) {
+        // ConPTY can report exit before its last output reaches the renderer.
+        if (error.message !== 'Cannot resize a pty that has already exited') throw error;
+      }
     });
     handle('terminal:context', id => {
       const context = terminals.get(id)?.handoff;
@@ -707,14 +723,14 @@ function boot(options = {}) {
 
   const ready = app.whenReady().then(async () => {
     store = storeAt(root);
-    Menu.setApplicationMenu(null);
+    if (!isMac) Menu.setApplicationMenu(null);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     win = new BrowserWindow({
       width: 1320, height: 850, minWidth: 760, minHeight: 560, show: false,
       title: 'Agent Workbench', backgroundColor: '#090909',
-      titleBarStyle: 'hidden',
-      titleBarOverlay: { color: '#1d1d1d', symbolColor: '#f1f1f1', height: 44 },
+      titleBarStyle: isMac ? 'default' : 'hidden',
+      titleBarOverlay: isMac ? false : { color: '#1d1d1d', symbolColor: '#f1f1f1', height: 44 },
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false }
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -736,14 +752,23 @@ function boot(options = {}) {
     return win;
   });
 
-  app.on('before-quit', () => {
+  let terminalsDrained = false;
+  app.on('before-quit', event => {
+    if (terminalsDrained) return;
+    if (shuttingDown) { event.preventDefault(); return; }
     shuttingDown = true;
     agentUsageAbort.abort();
     clearTimeout(firstUpdateCheck);
     clearInterval(updateTimer);
-    for (const id of terminals.keys()) stop(id);
     if (login?.timer) clearTimeout(login.timer);
     for (const rpc of requests) closeRpc(rpc);
+    if (!terminals.size) { terminalsDrained = true; return; }
+    event.preventDefault();
+    Promise.allSettled([...terminals.values()].map(stopAndWait)).then(() => {
+      for (const id of terminals.keys()) stop(id);
+      terminalsDrained = true;
+      app.quit();
+    });
   });
   app.on('window-all-closed', () => app.quit());
   if (!options.root) ready.catch(error => { dialog.showErrorBox('Agent Workbench could not start', error.message); app.quit(); });

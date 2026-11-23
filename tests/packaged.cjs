@@ -7,7 +7,10 @@ const { app } = require('electron');
 
 async function verifyPackage() {
   const project = path.join(__dirname, '..');
-  const packed = path.join(project, 'dist', 'win-unpacked', 'resources', 'app.asar');
+  const mac = process.platform === 'darwin';
+  const packed = mac ? path.join(project, 'dist', process.arch === 'arm64' ? 'mac-arm64' : 'mac', 'AgentWorkbench.app', 'Contents', 'Resources', 'app.asar')
+    : path.join(project, 'dist', 'win-unpacked', 'resources', 'app.asar');
+  fs.mkdirSync(path.join(project, 'obj'), { recursive: true });
   const scratch = fs.mkdtempSync(path.join(project, 'obj', 'packaged-smoke-'));
   const { boot } = require(path.join(packed, 'app', 'main.cjs'));
   const window = await boot({
@@ -24,20 +27,20 @@ async function verifyPackage() {
   const id = await renderer('window.workbench.openTerminal(' + JSON.stringify({
     projectId, kind: 'shell', cols: 80, rows: 12
   }) + ').then(result => result.id)');
-  const command = "Write-Output ('PACKAGED_' + 'PTY_READY')\r";
+  const command = mac ? "printf '%s%s\\n' PACKAGED_ PTY_READY\r" : "Write-Output ('PACKAGED_' + 'PTY_READY')\r";
   await renderer('window.workbench.writeTerminal(' + JSON.stringify(id) + ', ' + JSON.stringify(command) + ')');
   const deadline = Date.now() + 12000;
   while (Date.now() < deadline) {
     const terminals = await renderer('window.workbench.listTerminals()');
     if (terminals.find(terminal => terminal.id === id)?.backlog.includes('PACKAGED_PTY_READY')) {
       await renderer('window.workbench.closeTerminal(' + JSON.stringify(id) + ')');
-      console.log('Packaged renderer and native PowerShell confirmed.');
+      console.log('Packaged renderer and native project shell confirmed.');
       app.quit();
       return;
     }
     await new Promise(resolve => setTimeout(resolve, 60));
   }
-  throw new Error('The packaged PowerShell terminal did not return its command output.');
+  throw new Error('The packaged terminal did not return its command output.');
 }
 
 verifyPackage().catch(error => { console.error(error); app.exit(1); });

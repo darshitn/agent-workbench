@@ -37,7 +37,14 @@ module.exports = {
   },
   npmRebuild: false,
   forceCodeSigning: release,
-  electronDist: 'node_modules/electron/dist',
+  ...(process.platform === 'win32' || process.platform === 'darwin' ? { electronDist: 'node_modules/electron/dist' } : {}),
+  async afterPack({ electronPlatformName, appOutDir }) {
+    if (electronPlatformName !== 'darwin') return;
+    const pty = path.join(appOutDir, 'AgentWorkbench.app', 'Contents', 'Resources',
+      'app.asar.unpacked', 'node_modules', 'node-pty');
+    require('./scripts/prepare-mac-pty.cjs').prepareMacPty(pty);
+  },
+  mac: { identity: '-', icon: 'build/icon.icns', category: 'public.app-category.developer-tools', target: ['zip'], artifactName: 'Agent-Workbench-${version}-mac-${arch}.${ext}' },
   win: {
     icon: 'build/icon.ico',
     target: [{ target: 'nsis', arch: ['x64'] }],

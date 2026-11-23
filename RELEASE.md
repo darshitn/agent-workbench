@@ -26,4 +26,8 @@ To test the installer manually, copy `dist/Agent-Workbench-Setup-<version>-x64.e
 - Workbench checks its release feed after startup and periodically while open. Users can also check in **Settings → Updates**. Download and restart are separate actions so long-running terminals can finish. The installer is checked against the release manifest checksum and the Windows signing publisher.
 - First-time users need the signed installer. Users of the source checkout or unsigned test build must install that signed build once to join the update channel.
 
-The dependency audit currently reports no advisories in the packaged npm dependencies. The stable build tooling still reports a moderate transitive glob-matching advisory. Keep release builds on reviewed tags and check for a compatible builder update before future releases.
+Run `npm audit --omit=dev` for shipped dependencies and `npm audit` for the full build toolchain at each release. Record the results with that version.
+
+## macOS preview
+
+The **Verify macOS preview** workflow runs unit tests on Intel and Apple silicon Mac runners, packages a ZIP for each CPU, verifies its local signature, and executes a command in the packaged zsh terminal. Download the artifact matching your Mac for testing. For a public Mac release, sign with a Developer ID Application identity, notarize the distribution, staple the ticket to the app, repackage it, and test opening the downloaded ZIP on a clean Mac. Mac previews currently use manual replacement. The Windows release workflow and update feed are separate.
