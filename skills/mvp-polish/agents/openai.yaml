@@ -1,0 +1,4 @@
+interface:
+  display_name: "MVP Polish"
+  short_description: "Audit user workflows, fix regressions, and verify releases"
+  default_prompt: "Use $mvp-polish to audit this project, improve a real user workflow, and verify the packaged result."
