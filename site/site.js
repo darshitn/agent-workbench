@@ -4,15 +4,27 @@ const screens = {
   workspace: ['workspace.webp', 'Project workspace with a row of agent profiles above the embedded terminal', 'Select a profile to work in its terminal while your other agents keep running.']
 };
 const buttons = document.querySelectorAll('[data-screen]');
+const preview = document.querySelector('#preview');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let transition;
+reducedMotion.addEventListener('change', () => transition?.cancel());
 for (const button of buttons) {
   button.addEventListener('click', () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    transition?.cancel();
     const [file, alt, caption] = screens[button.dataset.screen];
-    const preview = document.querySelector('#preview');
     preview.src = 'assets/' + file;
     preview.alt = alt;
     document.querySelector('#full-preview').href = preview.src;
     document.querySelector('#caption').textContent = caption;
     for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+    preview.decode().then(() => {
+      if (reducedMotion.matches || button.getAttribute('aria-pressed') !== 'true') return;
+      transition = preview.animate(
+        [{ opacity: .68, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 220, easing: 'ease-out' }
+      );
+    }).catch(() => { /* A newer selection can interrupt decoding. */ });
   });
 }
 const builds = document.querySelector('#builds');
