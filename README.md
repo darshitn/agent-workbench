@@ -10,6 +10,20 @@ For a custom profile, enter the command or full path and any optional arguments,
 
 Drag cards in the workspace’s **Agent profiles** row to arrange them. With a card focused, use **Alt+Left** or **Alt+Right** to move it one position. Home shows the same order. Scroll up or down over either profile row to move through the cards horizontally.
 
+## Download the desktop preview
+
+Choose your platform from the [0.1.0 preview release](https://github.com/darshitn/agent-workbench/releases/tag/v0.1.0-preview.1). On a Mac, open **About This Mac**. Choose `arm64` for an Apple chip or `x64` for an Intel processor. Extract the ZIP and move AgentWorkbench to Applications. The Mac previews use ad hoc signatures and await Apple notarization. The Windows preview installer is unsigned. Install your coding CLI separately.
+
+## Repository guide
+
+| Path | Contents |
+| --- | --- |
+| `app/` | Electron desktop, project terminals, accounts, and skills |
+| `tests/` | Unit, desktop, packaged terminal, and website checks |
+| `scripts/` | Build and runtime setup tools |
+| `.github/workflows/` | Native Mac verification and signed release workflows |
+| `site/` | Static product website source |
+
 ## Install on Windows
 
 Download the signed Windows x64 installer from the repository's **Releases** page when a release is published. Install the [official Codex CLI for Windows](https://learn.chatgpt.com/docs/codex/cli) separately, then reopen Workbench. The installed app can run PowerShell before Codex is installed.
@@ -30,7 +44,7 @@ Open `site/index.html` for the product tour. Run `npm run build:site` after buil
 
 ## Run from source
 
-On Windows, install Node.js 22.12 or later with npm and the official Codex CLI. Then double-click **Start-Workbench.cmd**. The launcher installs the locked desktop dependencies and the official stable Codex CLI when needed. It uses the managed CLI before the system PATH. To select a specific Codex installation, set `AGENT_WORKBENCH_CODEX` to the full path of its `codex.exe` before opening the launcher.
+On Windows, double-click **Start-Workbench.cmd**. For a fresh checkout, install Node.js 22.12 or later with npm first. The launcher uses Node.js to restore missing desktop dependencies and npm to install the official stable Codex CLI when needed. Once the desktop dependencies are present, Electron can launch the app without a separate Node.js installation. Workbench uses the managed Codex CLI before checking the system PATH. To select a specific Codex installation, set `AGENT_WORKBENCH_CODEX` to the full path of its `codex.exe` before opening the launcher.
 
 Add a project folder from the left sidebar. The terminal opens in that directory. Opening another project keeps the other terminals running. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to move between running projects. Workbench runs supported Codex CLIs in foreground mode so long Windows profile paths work. Use **Manage accounts** to add separate profiles, open the browser sign-in flow, or copy a sign-in link. The account cards show the usage windows the service reports. Settings controls the terminal font, black glass or solid surfaces, and how usage percentages are displayed. Use `/model` in the Codex terminal to select its model.
 
@@ -75,7 +89,9 @@ Workspace settings and original Codex sessions live under `%LOCALAPPDATA%\AgentW
 
 ## Share skills across accounts
 
-In **Settings → Skills**, use **Import folder** to share an existing skill, including scripts and references. The original folder is kept. Create new skills with `$skill-creator` in the Codex terminal. Ask it to save the skill in `%USERPROFILE%\.agents\skills` to make it available to all accounts. Start a new Codex terminal if a shared skill does not appear in `/skills`.
+In **Settings → Skills**, select **Choose folder** and pick your existing skills folder. Workbench lists skills directly from that folder and uses it for **Import folder**, which copies the selected skill and its supporting files.
+
+Open a new Workbench Codex terminal after changing folders. Each profile uses the selected folder for skill discovery and installs through `$skill-installer`. Codex also manages its built-in cache under `.system` there. **Use original folder** switches the library back to `%USERPROFILE%\.agents\skills` on Windows or `~/.agents/skills` on macOS. Existing profile-local skill folders are preserved and restored when the profile next launches after a reset.
 
 Use the trash button beside a shared skill to move its folder to the Windows Recycle Bin. This removes it from every Workbench account.
 
