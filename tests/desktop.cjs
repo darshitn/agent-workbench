@@ -848,7 +848,7 @@ async function run() {
   pickedFolder = source;
   await click('#skill-import');
   await wait(() => bodyIncludes('import-example is available to all accounts.'), 'import to selected folder');
-  assert.equal(fs.readFileSync(path.join(customSkills, 'import-example', 'references', 'example.md'), 'utf8'), 'Supporting file');
+  assert.equal(fs.readFileSync(path.join(customSkills, 'import-example', 'references', 'example.md'), 'utf8'), 'Changed original');
   assert.equal(fs.existsSync(path.join(skillRoot, 'import-example')), false);
   await click('#skill-reset-folder');
   await wait(async () => (await js('document.querySelector("#skill-path").textContent')) === skillRoot, 'original skills folder restored');

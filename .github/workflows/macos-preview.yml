@@ -26,6 +26,11 @@ jobs:
         run: |
           bundles=(dist/mac*/AgentWorkbench.app)
           codesign --verify --deep --strict --verbose=2 "${bundles[0]}"
+          "${bundles[0]}/Contents/MacOS/AgentWorkbench" &
+          pid=$!
+          sleep 6
+          kill -0 "$pid"
+          kill "$pid"
       - run: npm run test:package
       - uses: actions/upload-artifact@v4
         with:

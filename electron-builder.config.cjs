@@ -26,7 +26,6 @@ module.exports = {
   executableName: 'AgentWorkbench',
   directories: { output: 'dist', buildResources: 'build' },
   files: ['app/**/*', 'package.json'],
-  extraFiles: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
   asar: true,
   asarUnpack: ['**/node_modules/node-pty/**/*'],
   electronFuses: {
@@ -46,11 +45,13 @@ module.exports = {
     require('./scripts/prepare-mac-pty.cjs').prepareMacPty(pty);
   },
   mac: {
-    ...(signedMac ? { hardenedRuntime: true, notarize: false } : { identity: '-' }),
+    ...(signedMac ? { hardenedRuntime: true, notarize: false } : { identity: '-', hardenedRuntime: false }),
+    extraResources: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
     icon: 'build/icon.icns', category: 'public.app-category.developer-tools',
     target: ['zip'], artifactName: 'Agent-Workbench-${version}-mac-${arch}.${ext}'
   },
   win: {
+    extraFiles: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
     icon: 'build/icon.ico',
     target: [{ target: 'nsis', arch: ['x64'] }],
     verifyUpdateCodeSignature: true,
