@@ -14,6 +14,7 @@
     "test:site": "npm run build:site && electron tests/site.cjs",
     "test:package": "electron tests/packaged.cjs",
     "build:site": "node scripts/build-site.cjs",
+    "prebuild:mac": "node node_modules/electron/install.js",
     "build:mac": "electron-builder --config electron-builder.config.cjs --mac zip --publish never",
     "build:win": "electron-builder --config electron-builder.config.cjs --win --x64 --publish never",
     "release:win": "electron-builder --config electron-builder.config.cjs --win --x64 --publish always"

@@ -5,6 +5,7 @@ const path = require('node:path');
 const { version } = require('./package.json');
 
 const release = process.argv.includes('always');
+const signedMac = process.env.WORKBENCH_SIGN_MAC === '1';
 const repository = process.env.WORKBENCH_GITHUB_REPOSITORY;
 const publisherName = process.env.WORKBENCH_WINDOWS_PUBLISHER?.trim();
 if (release) {
@@ -25,7 +26,6 @@ module.exports = {
   executableName: 'AgentWorkbench',
   directories: { output: 'dist', buildResources: 'build' },
   files: ['app/**/*', 'package.json'],
-  extraFiles: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
   asar: true,
   asarUnpack: ['**/node_modules/node-pty/**/*'],
   electronFuses: {
@@ -36,7 +36,7 @@ module.exports = {
     onlyLoadAppFromAsar: true
   },
   npmRebuild: false,
-  forceCodeSigning: release,
+  forceCodeSigning: release || signedMac,
   ...(process.platform === 'win32' || process.platform === 'darwin' ? { electronDist: 'node_modules/electron/dist' } : {}),
   async afterPack({ electronPlatformName, appOutDir }) {
     if (electronPlatformName !== 'darwin') return;
@@ -44,8 +44,14 @@ module.exports = {
       'app.asar.unpacked', 'node_modules', 'node-pty');
     require('./scripts/prepare-mac-pty.cjs').prepareMacPty(pty);
   },
-  mac: { identity: '-', icon: 'build/icon.icns', category: 'public.app-category.developer-tools', target: ['zip'], artifactName: 'Agent-Workbench-${version}-mac-${arch}.${ext}' },
+  mac: {
+    ...(signedMac ? { hardenedRuntime: true, notarize: false } : { identity: '-', hardenedRuntime: false }),
+    extraResources: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
+    icon: 'build/icon.icns', category: 'public.app-category.developer-tools',
+    target: ['zip'], artifactName: 'Agent-Workbench-${version}-mac-${arch}.${ext}'
+  },
   win: {
+    extraFiles: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
     icon: 'build/icon.ico',
     target: [{ target: 'nsis', arch: ['x64'] }],
     verifyUpdateCodeSignature: true,
