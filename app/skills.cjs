@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs/promises');
+const { lstatSync, readlinkSync, renameSync, symlinkSync, unlinkSync } = require('node:fs');
 const path = require('node:path');
 
 function skillName(value) {
@@ -18,8 +19,10 @@ async function stat(file) {
 
 function sharedSkills(root) {
   async function list() {
-    if (!await stat(root)) return [];
-    const entries = await fs.readdir(root, { withFileTypes: true });
+    const entries = await fs.readdir(root, { withFileTypes: true }).catch(error => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
     const skills = await Promise.all(entries.map(async entry => {
       if ((!entry.isDirectory() && !entry.isSymbolicLink()) || entry.name.startsWith('.')) return null;
       const file = path.join(root, entry.name, 'SKILL.md');
@@ -35,8 +38,8 @@ function sharedSkills(root) {
     }
     if (await stat(destination)) throw conflict();
     await fs.mkdir(root, { recursive: true });
-    // Stage beside the skills directory so Codex cannot discover unfinished copies.
-    const stage = await fs.mkdtemp(path.join(path.dirname(root), '.workbench-skill-'));
+    // Keep staging on the same volume, under a hidden name skipped during discovery.
+    const stage = await fs.mkdtemp(path.join(root, '.workbench-skill-'));
     const stagedSkill = path.join(stage, 'skill');
     try {
       await prepare(stagedSkill);
@@ -83,4 +86,47 @@ function sharedSkills(root) {
   return { root, list, importFolder, remove };
 }
 
-module.exports = { sharedSkills };
+function useProfileSkills(home, library) {
+  const skills = path.join(home, 'skills');
+  const alias = path.join(home, '.workbench-skills-library');
+  const backup = path.join(home, '.workbench-local-skills');
+  const current = lstatSync(skills, { throwIfNoEntry: false });
+  const managed = current?.isSymbolicLink() && path.relative(
+    alias, path.resolve(home, readlinkSync(skills))
+  ) === '';
+  const saved = lstatSync(backup, { throwIfNoEntry: false });
+
+  if (!library) {
+    if (managed) unlinkSync(skills);
+    if ((!current || managed) && saved) renameSync(backup, skills);
+    if (lstatSync(alias, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(alias);
+    return;
+  }
+
+  // Use a private intermediate link so a user-created skills link can be preserved.
+  const previous = lstatSync(alias, { throwIfNoEntry: false });
+  const target = previous?.isSymbolicLink() ? readlinkSync(alias) : null;
+  if (previous && !target) throw new Error('The Workbench skills link path is already in use.');
+  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+  if (!target || path.relative(library, path.resolve(home, target)) !== '') {
+    if (target) unlinkSync(alias);
+    try { symlinkSync(library, alias, linkType); }
+    catch (error) {
+      if (target) symlinkSync(target, alias, linkType);
+      throw error;
+    }
+  }
+  if (managed) return;
+
+  if (current) {
+    if (saved) throw new Error('Both the profile skills folder and its backup exist. Resolve this in the Codex profile folder before switching its library.');
+    renameSync(skills, backup);
+  }
+  try { symlinkSync(alias, skills, linkType); }
+  catch (error) {
+    if (current) renameSync(backup, skills);
+    throw error;
+  }
+}
+
+module.exports = { sharedSkills, useProfileSkills };

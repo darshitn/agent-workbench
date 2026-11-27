@@ -184,9 +184,19 @@
       </section>
       <section id="skills-panel" class="preferences-panel" hidden>
         <div class="skill-toolbar">
-          <div><h3>Shared skills</h3><p class="muted">One library for every Codex account on this PC.</p></div>
+          <div><h3>Shared skills</h3><p class="muted">One library for every Workbench Codex profile.</p></div>
           <div class="row skill-actions">
             <button class="button" id="skill-import">Import folder</button>
+          </div>
+        </div>
+        <div class="skill-location">
+          <div>
+            <h4>Default skills folder</h4>
+            <p id="skill-path" class="muted"></p>
+          </div>
+          <div class="row skill-actions">
+            <button class="button compact" id="skill-reset-folder" hidden>Use original folder</button>
+            <button class="button compact" id="skill-choose-folder">Choose folder</button>
           </div>
         </div>
         <section class="skill-library" aria-label="Skill library">
@@ -196,7 +206,7 @@
           </div>
           <ul id="skill-list" aria-label="Shared skills"></ul>
           <div class="skill-library-foot">
-            <p class="muted">If a skill is missing from /skills, start a new Codex terminal.</p>
+            <p class="muted">Open a new Codex terminal after changing folders.</p>
             <button class="button compact" id="skill-folder">Open shared folder</button>
           </div>
         </section>

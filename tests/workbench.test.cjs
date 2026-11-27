@@ -7,14 +7,14 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { storeAt } = require('../app/storage.cjs');
 const { customCli } = require('../app/custom-cli.cjs');
-const { sharedSkills } = require('../app/skills.cjs');
+const { sharedSkills, useProfileSkills } = require('../app/skills.cjs');
 const { readSessions, removeRemainingRollouts, saveHandoff, profileEnv, usageWindows, openRpc } = require('../app/codex.cjs');
 
 function temp(t) {
-  const parent = fs.realpathSync(os.tmpdir());
+  const parent = fs.realpathSync.native(os.tmpdir());
   const root = fs.mkdtempSync(path.join(parent, 'workbench-test-'));
   t.after(() => {
-    const actual = fs.realpathSync(root);
+    const actual = fs.realpathSync.native(root);
     assert.equal(path.dirname(actual), parent);
     assert.ok(path.basename(actual).startsWith('workbench-test-'));
     fs.rmSync(actual, { recursive: true, force: true, maxRetries: 10 });
@@ -93,6 +93,48 @@ test('legacy projects import once and preferences persist independently', t => {
   assert.equal(next.snapshot().positions[id], undefined);
   assert.equal(next.snapshot().settings.defaultAccount, undefined);
   assert.equal(fs.existsSync(fixture), true);
+});
+
+test('custom skills folder persists and resets to the original location', t => {
+  const root = temp(t);
+  const folder = path.join(root, 'Shared Skills');
+  assert.equal(storeAt(root).skillsFolder(), null);
+  storeAt(root).setSkillsFolder(folder);
+  assert.equal(storeAt(root).skillsFolder(), folder);
+  storeAt(root).setSkillsFolder(null);
+  assert.equal(storeAt(root).skillsFolder(), null);
+});
+
+test('Codex profile skill paths share installs and restore existing local skills on reset', async t => {
+  const root = temp(t);
+  const store = storeAt(root);
+  const first = store.accountHome(store.snapshot().accounts[0].id);
+  const second = store.accountHome(store.addAccount('Second').id);
+  const local = path.join(first, 'skills', 'local-skill');
+  fs.mkdirSync(local, { recursive: true });
+  fs.writeFileSync(path.join(local, 'SKILL.md'), 'Keep this profile skill');
+  const library = path.join(root, 'Shared Skills');
+  const alternate = path.join(root, 'Alternate Library');
+  fs.mkdirSync(library);
+  fs.mkdirSync(alternate);
+
+  useProfileSkills(first, library);
+  useProfileSkills(second, library);
+  const installed = path.join(first, 'skills', 'installed-skill');
+  fs.mkdirSync(installed);
+  fs.writeFileSync(path.join(installed, 'SKILL.md'), 'Installed by Codex');
+  assert.deepEqual(await sharedSkills(library).list(), [{ name: 'installed-skill', removable: true }]);
+  assert.equal(fs.readFileSync(path.join(second, 'skills', 'installed-skill', 'SKILL.md'), 'utf8'), 'Installed by Codex');
+
+  useProfileSkills(first, alternate);
+  assert.deepEqual(fs.readdirSync(path.join(first, 'skills')), []);
+  assert.deepEqual(fs.readdirSync(library), ['installed-skill']);
+  fs.rmdirSync(alternate);
+  useProfileSkills(first, null);
+  useProfileSkills(second, null);
+  assert.equal(fs.readFileSync(path.join(local, 'SKILL.md'), 'utf8'), 'Keep this profile skill');
+  assert.equal(fs.existsSync(path.join(second, 'skills')), false);
+  assert.deepEqual(fs.readdirSync(library), ['installed-skill']);
 });
 
 test('complete history and direct chat lookup include older conversations', async t => {

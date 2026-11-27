@@ -737,19 +737,25 @@ function settingsPanel(id) {
   if (id === 'skills-panel') void run(renderSharedSkills);
 }
 
-let sharedSkillEntries = [];
+let sharedSkillLibrary = { entries: [] };
 
 function renderSkillLibrary() {
+  const { folder, available, entries } = sharedSkillLibrary;
   const filter = byId('skill-search').value.trim().toLowerCase();
-  const matches = sharedSkillEntries.filter(({ name }) => name.toLowerCase().includes(filter));
-  byId('skill-count').textContent = filter ? matches.length + ' of ' + sharedSkillEntries.length :
-    sharedSkillEntries.length + (sharedSkillEntries.length === 1 ? ' skill' : ' skills');
+  const matches = entries.filter(({ name }) => name.toLowerCase().includes(filter));
+  byId('skill-count').textContent = filter ? matches.length + ' of ' + entries.length :
+    entries.length + (entries.length === 1 ? ' skill' : ' skills');
   const list = byId('skill-list');
   list.replaceChildren();
   if (!matches.length) {
     const empty = node('li', 'skill-empty');
-    empty.append(node('strong', '', filter ? 'No matching skills' : 'No shared skills yet'),
-      node('p', 'muted', filter ? 'Try a different name.' : 'Import a folder containing a SKILL.md file.'));
+    if (available === false) {
+      empty.append(node('strong', '', 'Folder unavailable'),
+        node('p', 'muted', 'Reconnect its drive or choose another folder.'));
+    } else {
+      empty.append(node('strong', '', filter ? 'No matching skills' : 'No shared skills yet'),
+        node('p', 'muted', filter ? 'Try a different name.' : 'Import a folder containing a SKILL.md file.'));
+    }
     list.append(empty);
     return;
   }
@@ -762,7 +768,7 @@ function renderSkillLibrary() {
         const trash = state.platform === 'darwin' ? 'Trash' : 'the Recycle Bin';
         if (!await confirmAction('Delete ' + name + '?',
           'This moves the shared skill folder to ' + trash + ' and removes it from all Workbench accounts.', 'Move to ' + (state.platform === 'darwin' ? 'Trash' : 'Recycle Bin'))) return;
-        await api.deleteSkill(name);
+        await api.deleteSkill(name, folder);
         await renderSharedSkills();
         byId('skill-search').focus();
         notice(name + ' moved to ' + trash + '.');
@@ -773,14 +779,40 @@ function renderSkillLibrary() {
   }
 }
 
-async function renderSharedSkills() {
-  sharedSkillEntries = await api.listSkills();
+function showSkillLibrary(library) {
+  sharedSkillLibrary = library;
+  const folder = byId('skill-path');
+  folder.textContent = library.folder;
+  folder.title = library.folder;
+  byId('skill-reset-folder').hidden = !library.custom;
+  byId('skill-import').disabled = !library.available;
+  byId('skill-folder').disabled = !library.available;
   renderSkillLibrary();
+}
+
+async function renderSharedSkills() {
+  showSkillLibrary(await api.listSkills());
 }
 
 function setupSharedSkills() {
   const importButton = byId('skill-import');
+  const chooseButton = byId('skill-choose-folder');
+  const resetButton = byId('skill-reset-folder');
+  async function changeFolder(action) {
+    chooseButton.disabled = resetButton.disabled = true;
+    notice('');
+    try {
+      const library = await action();
+      if (!library) return;
+      byId('skill-search').value = '';
+      showSkillLibrary(library);
+    } finally {
+      chooseButton.disabled = resetButton.disabled = false;
+    }
+  }
   renderIcon(byId('skill-folder'), 'folderPlus', 'Open shared folder', false);
+  chooseButton.onclick = () => run(() => changeFolder(api.chooseSkillsFolder));
+  resetButton.onclick = () => run(() => changeFolder(api.resetSkillsFolder));
   byId('skill-search').oninput = renderSkillLibrary;
   importButton.onclick = () => run(async () => {
     importButton.disabled = true;
@@ -790,7 +822,7 @@ function setupSharedSkills() {
       if (!name) return;
       await renderSharedSkills();
       notice(name + ' is available to all accounts.');
-    } finally { importButton.disabled = false; }
+    } finally { importButton.disabled = sharedSkillLibrary.available === false; }
   });
   byId('skill-folder').onclick = () => run(() => api.openSkillsFolder());
 }
