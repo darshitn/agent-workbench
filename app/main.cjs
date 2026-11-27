@@ -9,7 +9,7 @@ const { promisify } = require('node:util');
 const execute = promisify(execFile);
 const { app, BrowserWindow, ipcMain, Menu, dialog, shell, clipboard, session } = require('electron');
 const { storeAt, uuid } = require('./storage.cjs');
-const { sharedSkills } = require('./skills.cjs');
+const { sharedSkills, useProfileSkills } = require('./skills.cjs');
 const { customCli } = require('./custom-cli.cjs');
 const { readAgentUsage, readHermesUsage } = require('./agent-usage.cjs');
 const { agentCatalog, isCodexAccount, hasNativeAgentUsage, hasAgentUsage } = require('./agent-catalog.js');
@@ -30,7 +30,7 @@ function verifyLoginUrl(value) {
 
 function boot(options = {}) {
   const root = options.root || path.join((isMac ? null : process.env.LOCALAPPDATA) || app.getPath('appData'), 'AgentWorkbench');
-  const skills = sharedSkills(options.skillRoot || path.join(os.homedir(), '.agents', 'skills'));
+  const defaultSkillsFolder = options.skillRoot || path.join(os.homedir(), '.agents', 'skills');
   fs.mkdirSync(root, { recursive: true });
   app.setPath('userData', path.join(root, 'desktop'));
   if (!app.requestSingleInstanceLock()) { app.quit(); return; }
@@ -55,6 +55,28 @@ function boot(options = {}) {
   const agentUsageAbort = new AbortController();
   const cli = () => options.cli || locateCodex();
   const launchPty = options.pty || ((...args) => require('node-pty').spawn(...args));
+
+  function skillsFolder() {
+    return store.skillsFolder() || defaultSkillsFolder;
+  }
+
+  function skillsFolderAvailable(folder) {
+    try { return fs.statSync(folder).isDirectory(); }
+    catch { return false; }
+  }
+
+  function requireSkillsFolder(folder) {
+    if (!skillsFolderAvailable(folder)) {
+      throw new Error('The selected skills folder is unavailable. Reconnect its drive or choose a folder in Settings → Skills.');
+    }
+  }
+
+  async function skillLibrary() {
+    const custom = Boolean(store.skillsFolder());
+    const folder = skillsFolder();
+    const available = !custom || skillsFolderAvailable(folder);
+    return { folder, custom, available, entries: available ? await sharedSkills(folder).list() : [] };
+  }
 
   function appCli() {
     const command = cli();
@@ -520,6 +542,11 @@ function boot(options = {}) {
       // Keep the previously running session if request validation or history loading fails.
       const id = typeof request.id === 'string' && /^[0-9a-f-]{36}$/i.test(request.id) ? request.id : randomUUID();
       if (terminals.has(id)) throw new Error('This terminal is already running.');
+      if (home) {
+        const folder = store.skillsFolder();
+        if (folder) requireSkillsFolder(folder);
+        useProfileSkills(home, folder);
+      }
       const env = { ...profileEnv(home), ...custom?.extraEnv };
       if (preset?.configEnv) {
         const directory = path.join(root, 'agent-profiles', account.id);
@@ -587,18 +614,47 @@ function boot(options = {}) {
     handle('app-update:check', updates.check);
     handle('app-update:download', updates.download);
     handle('app-update:install', updates.install);
-    handle('skills:list', () => skills.list());
-    handle('skills:delete', name => skills.remove(name, options.trashSkill || (target => shell.trashItem(target))));
-    handle('skills:import', async () => {
+    handle('skills:list', skillLibrary);
+    handle('skills:choose-folder', async () => {
       const result = await (options.pickDirectory || dialog.showOpenDialog)(win, {
-        title: 'Import a skill folder', defaultPath: path.join(root, 'profiles'), properties: ['openDirectory']
+        title: 'Choose the default skills folder', defaultPath: skillsFolder(), properties: ['openDirectory']
       });
       if (result.canceled || !result.filePaths[0]) return null;
-      return skills.importFolder(result.filePaths[0]);
+      requireSkillsFolder(result.filePaths[0]);
+      const folder = fs.realpathSync(result.filePaths[0]);
+      const profiles = path.join(fs.realpathSync(root), 'profiles');
+      const includes = (parent, child) => {
+        const relative = path.relative(parent, child);
+        return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+      };
+      if (includes(folder, profiles) || includes(profiles, folder)) {
+        throw new Error('Choose a skills folder outside the Workbench profiles directory.');
+      }
+      const entries = await sharedSkills(folder).list();
+      store.setSkillsFolder(folder);
+      return { folder, custom: true, available: true, entries };
+    });
+    handle('skills:reset-folder', () => { store.setSkillsFolder(null); return skillLibrary(); });
+    handle('skills:delete', (name, folder) => {
+      if (folder !== skillsFolder()) throw new Error('The skills folder changed. Refresh the list and try again.');
+      return sharedSkills(folder).remove(name, options.trashSkill || (target => shell.trashItem(target)));
+    });
+    handle('skills:import', async () => {
+      const folder = skillsFolder();
+      if (store.skillsFolder()) requireSkillsFolder(folder);
+      const result = await (options.pickDirectory || dialog.showOpenDialog)(win, {
+        title: 'Import a skill folder', defaultPath: folder, properties: ['openDirectory']
+      });
+      if (result.canceled || !result.filePaths[0]) return null;
+      if (folder !== skillsFolder()) throw new Error('The skills folder changed. Try importing again.');
+      if (store.skillsFolder()) requireSkillsFolder(folder);
+      return sharedSkills(folder).importFolder(result.filePaths[0]);
     });
     handle('skills:folder', async () => {
-      await fs.promises.mkdir(skills.root, { recursive: true });
-      const error = await shell.openPath(skills.root);
+      const folder = skillsFolder();
+      if (store.skillsFolder()) requireSkillsFolder(folder);
+      else await fs.promises.mkdir(folder, { recursive: true });
+      const error = await shell.openPath(folder);
       if (error) throw new Error(error);
     });
     handle('project:add', async () => {

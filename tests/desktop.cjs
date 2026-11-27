@@ -836,6 +836,23 @@ async function run() {
   await wait(() => bodyIncludes('import-example moved to the Recycle Bin.'), 'skill removed from shared library');
   assert.equal(fs.existsSync(path.join(skillRoot, 'import-example')), false);
   assert.equal(fs.readFileSync(path.join(scratch, 'recycled-skill', 'references', 'example.md'), 'utf8'), 'Supporting file');
+
+  const customSkills = path.join(scratch, 'Shared Skills');
+  const existingSkill = path.join(customSkills, 'existing-skill');
+  fs.mkdirSync(existingSkill, { recursive: true });
+  fs.copyFileSync(path.join(source, 'SKILL.md'), path.join(existingSkill, 'SKILL.md'));
+  pickedFolder = customSkills;
+  await click('#skill-choose-folder');
+  await wait(() => bodyIncludes('existing-skill'), 'selected skills folder is listed');
+  assert.equal(await js('document.querySelector("#skill-path").textContent'), fs.realpathSync(customSkills));
+  pickedFolder = source;
+  await click('#skill-import');
+  await wait(() => bodyIncludes('import-example is available to all accounts.'), 'import to selected folder');
+  assert.equal(fs.readFileSync(path.join(customSkills, 'import-example', 'references', 'example.md'), 'utf8'), 'Supporting file');
+  assert.equal(fs.existsSync(path.join(skillRoot, 'import-example')), false);
+  await click('#skill-reset-folder');
+  await wait(async () => (await js('document.querySelector("#skill-path").textContent')) === skillRoot, 'original skills folder restored');
+  assert.ok(fs.existsSync(existingSkill));
   assert.equal(fs.readFileSync(path.join(source, 'references', 'example.md'), 'utf8'), 'Changed original');
   await click('[data-panel="updates-panel"]');
   await click('#app-update-check');

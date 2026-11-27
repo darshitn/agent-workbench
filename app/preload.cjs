@@ -6,6 +6,7 @@ const actions = {
   appUpdateState: 'app-update:state', checkAppUpdate: 'app-update:check',
   downloadAppUpdate: 'app-update:download', installAppUpdate: 'app-update:install',
   listSkills: 'skills:list', importSkill: 'skills:import', deleteSkill: 'skills:delete', openSkillsFolder: 'skills:folder',
+  chooseSkillsFolder: 'skills:choose-folder', resetSkillsFolder: 'skills:reset-folder',
   openGeneral: 'general:open', chatAction: 'chat:action', setShortcut: 'shortcut:set', resetShortcuts: 'shortcut:reset',
   addProject: 'project:add', selectProject: 'project:select', removeProject: 'project:remove', updateProject: 'project:update', history: 'project:history',
   addAccount: 'account:add', renameAccount: 'account:rename', removeAccount: 'account:remove', moveProfile: 'account:move',

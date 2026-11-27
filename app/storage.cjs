@@ -104,6 +104,13 @@ function storeAt(root) {
   return {
     root, project, account, accountHome,
     snapshot: () => structuredClone(state),
+    skillsFolder: () => state.settings.skillsFolder || null,
+    setSkillsFolder(folder) {
+      change(next => {
+        if (folder) next.settings.skillsFolder = folder;
+        else delete next.settings.skillsFolder;
+      });
+    },
     addProject(folder) {
       if (!path.isAbsolute(folder) || !fs.statSync(folder).isDirectory()) throw new Error('Choose a project folder.');
       return change(next => {
