@@ -32,9 +32,7 @@ Run `npm audit --omit=dev` for shipped dependencies and `npm audit` for the full
 
 The **Verify macOS preview** workflow runs unit tests on Intel and Apple silicon Mac runners, packages a ZIP for each CPU, verifies its local signature, and executes a command in the packaged zsh terminal. Download the artifact matching your Mac for testing. For a public Mac release, sign with a Developer ID Application identity, notarize the distribution, staple the ticket to the app, repackage it, and test opening the downloaded ZIP on a clean Mac. Mac previews currently use manual replacement. The Windows release workflow and update feed are separate.
 
-## Landing page
-
-### Signed macOS downloads
+## Signed macOS downloads
 
 Configure the `macos-release` GitHub environment with `MAC_SIGNING_CERTIFICATE` (base64 Developer ID Application P12), `MAC_SIGNING_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, and `APPLE_APP_SPECIFIC_PASSWORD`. Run **Prepare signed macOS downloads** against the version tag. It builds on both Mac architectures, tests the packaged terminal, checks the Developer ID signature, submits to Apple, staples the ticket, and verifies Gatekeeper acceptance after extracting the final ZIP. Attach both inner ZIP files to the matching draft release and test a browser download on a clean Mac before making it public. Public downloads require a publicly accessible release or file host.
 
