@@ -40,7 +40,7 @@ The macOS preview workflow builds and smoke-tests the app on both Apple silicon 
 
 ## Landing page
 
-Open `site/index.html` for the product tour. Run `npm run build:site` after building the desktop packages to assemble `dist/site/` with working download links for the current version. With no packages present the page shows source launch instructions. For the public site, set `WORKBENCH_GITHUB_REPOSITORY` to your published `owner/repository` before building. This links visitors to GitHub Releases and omits the local preview packages. Deploy the contents of `dist/site/` to your static host. Run `npm run test:site` to check the tour and download links.
+Open `site/index.html` for the tour and repository release link. Run `npm run build:site` to assemble `dist/site/`. Local mode selects the latest version found in the desktop package filenames and labels missing platforms. Set `WORKBENCH_SITE_VERSION` to choose a specific version. For a self-contained public download site, set `WORKBENCH_SITE_MODE=public` and an explicit version. The build requires all three nonempty packages in `dist/` and copies them into the site. For repository-only access, set `WORKBENCH_GITHUB_REPOSITORY=owner/repository`. Use `npm run test:site` for the browser and packaging checks.
 
 ## Run from source
 

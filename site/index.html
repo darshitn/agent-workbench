@@ -1,71 +1,34 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fafaf7">
-  <meta name="description" content="Run coding agents side by side on your desktop. Switch projects, track Codex usage, and resume saved conversations with Agent Workbench.">
-  <title>Agent Workbench — A desktop workspace for coding agents</title>
-  <link rel="stylesheet" href="site.css">
-  <script src="downloads.js" defer></script>
-  <script src="site.js" defer></script>
-</head>
-<body id="top">
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="mast">
-    <div class="wrap mast-inner">
-      <a class="brand" href="#top"><span class="mark" aria-hidden="true">›_</span>Agent Workbench</a>
-      <nav aria-label="Main navigation">
-        <a href="#tour">Tour</a>
-        <a class="nav-download" href="#downloads">Downloads</a>
-      </nav>
-    </div>
-  </header>
-  <main id="main">
-    <section class="wrap hero" aria-labelledby="headline">
-      <div class="hero-copy">
-        <h1 id="headline">Many agents.<br><em>One workbench.</em></h1>
-        <p class="lede">Run Codex, Claude Code, and your other coding agents side by side. Switch projects while their terminals keep running on your desktop.</p>
-        <a class="action" href="#downloads">Get Workbench</a>
-        <p class="platforms">Windows x64 <span aria-hidden="true">/</span> macOS preview</p>
-      </div>
-      <figure class="demo" id="tour" aria-label="Interactive product tour">
-        <div class="stage">
-          <div class="tour-controls">
-            <span class="tour-title">Product tour</span>
-            <div class="switch" role="group" aria-label="Preview screen">
-              <button type="button" data-screen="home" aria-pressed="true">Overview</button>
-              <button type="button" data-screen="workspace" aria-pressed="false">Workspace</button>
-            </div>
-          </div>
-          <a id="full-preview" href="assets/workbench.webp" aria-describedby="zoom-hint">
-            <img id="preview" width="1653" height="1022" fetchpriority="high" src="assets/workbench.webp" alt="Sample Workbench Home showing agent profile cards and daily Codex token usage">
-          </a>
-          <div class="image-note"><span>Sample project</span><span id="zoom-hint">Open image for full view</span></div>
-        </div>
-        <figcaption id="caption" aria-live="polite">See account limits, reset times, and daily Codex token totals at a glance.</figcaption>
-      </figure>
-    </section>
-    <section class="workflow" aria-labelledby="workflow-title">
-      <div class="wrap split">
-        <h2 id="workflow-title">Pick up where <br>you <em>left off.</em></h2>
-        <dl class="details">
-          <div><dt>Parallel terminals</dt><dd>Leave an agent working in one project and open a shell in another. Each terminal stays in its own project folder.</dd></div>
-          <div><dt>Saved conversations</dt><dd>Find a Codex chat and resume it with its original account. To continue with another profile, review the handoff first.</dd></div>
-          <div><dt>Shared skills</dt><dd>Import a skill once, then use it across your local Codex profiles.</dd></div>
-        </dl>
-      </div>
-    </section>
-    <section class="downloads" id="downloads" aria-labelledby="download-title">
-      <div class="wrap split install">
-        <div>
-          <h2 id="download-title">Get Workbench.</h2>
-          <p>Install your preferred coding CLI separately, then add its profile in Workbench settings.</p>
-        </div>
-        <div id="builds"><p>From the project folder, run <code>npm ci</code> to install dependencies, then <code>npm start</code> to launch Workbench.</p></div>
-      </div>
-    </section>
-  </main>
-  <footer class="wrap"><a class="brand" href="#top"><span class="mark" aria-hidden="true">›_</span>Agent Workbench</a><a href="#top">Back to top</a></footer>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f7f0"><meta name="description" content="A desktop workspace for coding CLIs. Switch projects while terminals run and reopen Codex chats with the right profile.">
+<meta property="og:title" content="Agent Workbench — Switch projects. Keep your terminal."><meta property="og:description" content="Try switching between two projects in the interactive workspace.">
+<title>Agent Workbench — A desktop workspace for coding CLIs</title><link rel="icon" href="assets/icon.ico"><link rel="stylesheet" href="site.css"><script defer src="site.js"></script></head>
+<body id="top"><svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><symbol id="i-brand" viewBox="0 0 24 24"><path d="m12 2 10 5.5L12 13 2 7.5Zm-10 10L12 18l10-6M2 16.5 12 22l10-5.5"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></symbol><symbol id="i-shell" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m5 0h5"/></symbol><symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10m0-3c7 0 12-1 12-5"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Zm-9 10 9 5 9-5m-18 4 9 5 9-5"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v17h18M7 16v-5m5 5V6m5 10V9"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7-8 8M10 21H3v-7m0 7 8-8"/></symbol><symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 3h9v9H2zm11 0h9v9h-9zM2 14h9v9H2zm11 0h9v9h-9z"/></symbol><symbol id="i-mac" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.5 2c.2 2.3-1.6 4.4-4 4.8-.4-2 1.5-4.5 4-4.8ZM19 12c0 2 1.3 3.7 3 4.2-.7 2.5-2.7 6.1-5 6.1-1.6 0-2.1-.8-3.8-.8s-2.4.8-3.8.8C6 22.3 3 16.4 3 12.5c0-3.6 2.4-6.1 5.3-6.1 1.7 0 3 .9 4.4.9s2.8-1.1 4.7-1c1.8.1 3.2.8 4.2 2.1-1.6 1-2.6 2.1-2.6 3.6Z"/></symbol></svg>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast"><a href="#top" class="brand"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg> Agent Workbench</a><nav aria-label="Main"><a href="#tour">Workspace</a><a href="#workflow">Features</a><a class="nav-action" href="#downloads"><span data-offer>Repository access required</span> <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a></nav></div></header>
+<main id="main"><section class="wrap hero"><div class="hero-copy"><p class="eyebrow"><span class="dot"></span> Desktop preview</p>
+<h1>Switch projects.<br><em>Keep your <br>terminal.</em></h1>
+<p class="intro">A desktop workspace for coding CLIs. Keep terminals running across projects and return to each Codex chat with its original profile.</p>
+<div class="actions"><a class="action" href="#downloads"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg> <span data-offer>Repository access required</span></a><a class="tour-link" href="#tour">Try the workspace <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<p class="platforms"><svg class="icon" aria-hidden="true"><use href="#i-win"/></svg> Windows x64 <span></span> <svg class="icon" aria-hidden="true"><use href="#i-mac"/></svg> macOS</p></div>
+<div class="demo"><div class="landscape"><div class="scene-top"><span><b class="dot"></b> Interactive sample</span></div>
+<div class="window"><div class="titlebar"><div class="lights" aria-hidden="true"><b></b><b></b><b></b></div><span>Agent Workbench</span><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
+<div class="projects"><span class="micro">Projects</span><div role="group" aria-label="Sample project"><button data-project="Orchard" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg> Orchard</button><button id="tour" data-project="Ledger" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg> Ledger</button></div></div>
+<div class="terminal"><div class="term-head"><span><svg class="icon" aria-hidden="true"><use href="#i-shell"/></svg> Terminal</span><span id="profile">Codex 2</span></div><div id="output"><p class="path">~/projects/orchard <span>· main</span></p><p class="cmd">❯ npm run test</p><p class="ok">✓ 12 tests passed</p><p class="result">Watching for file changes…</p><span class="cursor"></span></div></div>
+<div class="statusbar"><span><b class="dot"></b> Session active</span><span>2 running projects</span></div></div>
+</div><div class="caption"><span class="tip-icon">↳</span><noscript>Static sample · Enable JavaScript to switch projects.</noscript><span id="hint" role="status">Try Ledger, then return to Orchard.</span><a data-view href="assets/workspace.webp" aria-label="View full workspace capture"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a></div></div></section>
+<section class="workflow" id="workflow"><div class="wrap"><p class="kicker"><span></span> The workflow</p><h2>Your workspace, <em>in context.</em></h2><div class="cards">
+<article><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg></div><h3>Saved conversations</h3><p>Reopen a saved Codex chat in its project with the account that started it.</p><div class="spec"><span class="micro">Sample saved chat</span><strong><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg> Orchard <small>Codex 2</small></strong><span class="snippet">└─ <a class="chat-open" href="#tour">Watch mode for tests ↗</a></span></div><details><summary>Continue with another account</summary><p>Review and edit the handoff first. Recent messages become a local Markdown file for the new session. The original chat stays with its profile.</p></details></article>
+<article><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div><h3>Shared skills</h3><p>Choose one skills folder for discovery and installs across your Codex profiles.</p><div class="spec"><span class="micro">Sample skills directory</span><strong><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg> ~/.agents/skills</strong><span class="snippet">└─ code-review/SKILL.md</span></div><details><summary>See which profiles use it</summary><p>After choosing a folder in Settings → Skills, newly opened Codex 1 and Codex 2 terminals both discover skills there. Future skill installs use that folder.</p></details></article>
+<article><div class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></div><h3>Usage at a glance</h3><p>Check account limits alongside the token activity recorded in local Codex sessions.</p><div class="spec"><span class="micro" id="quota-source">Sample · provider quota</span><strong><span id="quota">72% remaining</span> <small id="period">5-hour window</small></strong><span class="meter"></span><label class="account-choice" hidden>Sample profile <select id="account"><option>Codex 2</option><option>Custom CLI</option></select></label></div><a class="card-link" data-view href="assets/workbench.webp">Inspect usage view <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></a></article></div></div></section>
+<section id="downloads" class="wrap install"><div><p class="kicker"><span></span> Desktop preview</p><h2>Get <em>Workbench.</em></h2><p>Choose the build for your desktop. Install your preferred coding CLI separately.</p><p class="fine">An independent project by Agent Workbench contributors. Project settings and credentials stay on your desktop. Your CLI connects to its provider.</p><a class="inline" href="#privacy">Privacy and local data ↓</a></div>
+<div><div id="builds"><p>Preview releases require repository access.</p><a class="action" href="https://github.com/darshitn/agent-workbench/releases">Open repository releases ↗</a></div>
+<p class="fine">Windows preview installers are unsigned. Mac previews use ad hoc signatures and await notarization. Install preview updates manually.</p></div></section>
+<section class="wrap faq"><div><p class="kicker"><span></span> Setup guide</p><h2>First <em>run.</em></h2></div><div>
+<details open><summary>How do I start a workspace?</summary><p>Install your coding CLI and add a project folder in Workbench. Open Settings → Accounts → Add agent profile, then sign in if needed. Select the profile to open its terminal. Add a second project, switch to it, and return to the first.</p></details>
+<details><summary>Which Mac build do I need?</summary><p>Open About This Mac. Choose Apple silicon for an Apple chip or Intel for an Intel processor. Extract the ZIP and move the application to Applications.</p></details>
+<details id="privacy"><summary>Where are my chats and usage data stored?</summary><p>Workbench keeps Codex sessions locally. Cross-account handoffs may save private chat excerpts in the project’s .agent-workbench/handoffs/ folder. Quota windows come from the provider or a linked report. A profile without a report may have no available quota. <a class="inline" href="../PRIVACY.md">Read the full privacy note.</a></p></details>
+<details><summary>Can I run it from source?</summary><p>With repository access and Node.js installed, open the project folder and run <code>npm ci</code>, then <code>npm start</code>.</p></details></div></section></main>
+<footer class="wrap"><a class="brand" href="#top"><svg class="icon" aria-hidden="true"><use href="#i-brand"/></svg> Agent Workbench</a><a class="tour-link" href="#downloads">Preview options <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></footer>
+<dialog aria-labelledby="viewer-title"><div class="dialog-bar"><h3 id="viewer-title">Workspace capture</h3><button id="zoom" aria-pressed="false">Zoom in</button><button id="close" autofocus>Close</button></div><div class="image-scroll"><img id="capture" alt=""></div><p id="image-error" role="status"></p></dialog>
+</body></html>
