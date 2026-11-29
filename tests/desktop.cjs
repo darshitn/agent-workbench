@@ -88,7 +88,7 @@ async function run() {
     updater.emit('update-downloaded');
   };
   const win = await boot({
-    root, skillRoot, updater, show: false, cli: command,
+    root, skillRoot, updater, confirmUpdate: async () => ({ response: 1 }), show: false, cli: command,
     trashSkill: async target => fs.renameSync(target, path.join(scratch, 'recycled-skill')),
     pickDirectory: async () => ({ filePaths: [pickedFolder], canceled: false }),
     pickUsageFile: async () => ({ filePaths: [usageFile], canceled: false }),
@@ -193,6 +193,12 @@ async function run() {
   firstLogin.event('account/login/completed', { loginId: firstLogin.loginId, success: true });
   await wait(async () => await bodyIncludes('25% used') && await bodyIncludes('48% used'), 'short and weekly rates');
   assert.equal(await js('document.querySelector("#accounts-panel .limit-heading > span").textContent'), '5-hour');
+  reportsShortLimit = false;
+  await js('state.statuses[live.accountId].refreshedAt=0;window.dispatchEvent(new Event("focus"))');
+  await wait(() => js('document.querySelectorAll("#accounts-panel .account-detail:first-child .limit-meter").length===1'), 'stale active account quota refreshes on focus');
+  reportsShortLimit = true;
+  await click('#settings-refresh-limits');
+  await wait(() => bodyIncludes('25% used'), 'manual refresh still available');
 
   await js('document.querySelector("#account-name").value="Codex 2";document.querySelector("#add-account").requestSubmit()');
   await wait(() => js('document.querySelectorAll(".account-detail").length===2'), 'second profile');
@@ -265,17 +271,20 @@ async function run() {
   await wait(() => js('document.querySelector(".saved-message")?.innerText.includes("Keep the export file names.")'), 'conversation excerpt rendered');
   fs.writeFileSync(path.join(testArea, 'saved-sessions-preview.png'), (await win.webContents.capturePage()).toPNG());
   await click('#saved-resume');
-  await wait(() => visible('#confirm'), 'terminal replacement confirmation');
-  await click('#confirm button[value="cancel"]');
-  await wait(() => js('!busy && document.querySelector("#saved").open && Boolean(document.querySelector("#saved-resume"))'), 'cancel keeps selected session');
-  await click('#saved-resume');
-  await accept();
   await wait(() => js('live?.resumed===true'), 'resume selected session');
   assert.deepEqual(launched.at(-1).args, ['resume', id, '--no-daemon', '-c', 'features.prefer_mxc=true']);
+  const resumedTerminal = await js('live.id');
+  const launchCount = launched.length;
+  await click('#home');
+  await click('[data-workspace-id="' + firstProject + '"] .project-item-name');
+  await wait(() => js('live?.id===' + JSON.stringify(resumedTerminal) + ' && !showingHome'), 'project click returns to its running workspace');
+  await js('openSavedChat({workspace:activeProject(),chat:{account:accountFor(live.accountId),id:live.threadId}})');
+  assert.equal(await js('live.id'), resumedTerminal);
+  assert.equal(launched.length, launchCount);
 
   pickedFolder = other;
   await click('#add-project');
-  await wait(() => js('window.workbench.listTerminals().then(s=>s.length===2)'), 'second project with first terminal still running');
+  await wait(() => js('window.workbench.listTerminals().then(s=>new Set(s.map(item=>item.projectId)).size===2)'), 'second project with first terminal still running');
   const secondProject = (await js('window.workbench.bootstrap()')).selectedProject;
   const parallelCodex = await js('live.id');
   await click('#shell');
@@ -639,16 +648,13 @@ async function run() {
   const sample = '[data-workspace-id="' + firstProject + '"]';
   assert.equal(await js('document.querySelector(".sidebar-chats-toggle, .running-mark")'), null);
   const clickFolderName = () => click(sample + ' .project-item-name');
-  const folderExpanded = () => js('document.querySelector(' + JSON.stringify(sample + ' .project') + ').getAttribute("aria-expanded")==="true"');
-  if (await folderExpanded()) await clickFolderName();
-  assert.equal(await folderExpanded(), false);
   await clickFolderName();
-  await wait(() => visible('#chats-' + firstProject + ' .chat-row'), 'clicking project name expands its saved chats');
-  await clickFolderName();
-  assert.equal(await folderExpanded(), false);
-  assert.equal(await js('live?.projectId===state.general.id'), true);
-  await click(sample + ' .folder-icon');
-  assert.equal(await folderExpanded(), true);
+  await wait(() => js('live?.projectId===' + JSON.stringify(firstProject)), 'project name restores its workspace');
+  await wait(() => visible('#chats-' + firstProject + ' .chat-row'), 'project chats visible');
+  await click(sample + ' .project-disclosure');
+  assert.equal(await visible('#chats-' + firstProject), false);
+  await click(sample + ' .project-disclosure');
+  assert.equal(await visible('#chats-' + firstProject), true);
   await capture('project-chat-tree.png');
   const generalChat = writeRollout(path.join(root, 'profiles', first), general.folder);
   await js('refreshSidebarChats(state.general.id)');
@@ -870,7 +876,7 @@ async function run() {
   await wait(() => bodyIncludes('Improved workspace startup.'), 'update release notes displayed');
   assert.equal(await js('document.querySelector("#update-alert").hidden'), false);
   await click('#app-update-action');
-  await wait(() => bodyIncludes('Restart and install'), 'download ready without restarting the app');
+  await wait(() => js('updateState.phase === "confirming" || updateState.phase === "ready" || updateState.phase === "installing"'), 'download proceeds to restart');
   fs.writeFileSync(path.join(testArea, 'updates-panel-preview.png'), (await win.webContents.capturePage()).toPNG());
   console.log('Windows desktop passed with native foreground Codex, concurrent terminals, linked agent usage reports, account handoff, configurable shortcuts, General, native chat lifecycle, and login fixtures.');
   console.log('Screenshots: ' + output);

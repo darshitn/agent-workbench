@@ -39,17 +39,21 @@ function workspaceSidebarRow(workspace) {
   group.dataset.workspaceId = workspace.id;
   const bar = node('div', 'workspace-sidebar-row');
   const expanded = expandedChats.has(workspace.id);
-  const row = button('', () => {
+  const toggle = button('', () => {
     if (expandedChats.has(workspace.id)) expandedChats.delete(workspace.id);
     else expandChats(workspace.id);
     renderProjects();
   });
+  const row = button('', () => run(() => openProject(workspace.id)));
   row.className = 'project';
-  row.setAttribute('aria-expanded', String(expanded));
-  row.setAttribute('aria-controls', 'chats-' + workspace.id);
+  toggle.className = 'project-disclosure';
+  toggle.setAttribute('aria-label', (expanded ? 'Collapse' : 'Expand') + ' chats in ' + workspaceName(workspace));
+  toggle.setAttribute('aria-expanded', String(expanded));
+  toggle.setAttribute('aria-controls', 'chats-' + workspace.id);
   const folder = node('span', 'folder-icon');
   folder.setAttribute('aria-hidden', 'true');
-  row.append(folder);
+  toggle.append(folder);
+  bar.append(toggle);
   row.title = workspace.general ? 'General' : workspace.folder;
   row.setAttribute('aria-current', String(!showingHome && state.selectedProject === workspace.id));
   const heading = node('strong', 'project-row-title');
@@ -144,7 +148,8 @@ function showDeleteChat(target) {
   const dialog = byId('delete-chat');
   if (dialog.open || byId('confirm').open) return;
   const { workspace, chat, archived } = target;
-  const view = views.get(workspace.id);
+  const view = [...sessions.values()].find(entry => !entry.exited && entry.projectId === workspace.id &&
+    entry.accountId === chat.account.id && entry.threadId === chat.id) || views.get(workspace.id);
   const running = !archived && view && !view.exited && view.accountId === chat.account.id;
   deleteChatTarget = { workspace, chat, terminalId: running ? view.id : undefined };
   byId('delete-chat-title').textContent = 'Delete “' + chat.title + '”?';

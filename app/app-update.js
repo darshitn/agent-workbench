@@ -16,7 +16,7 @@ function renderAppUpdate(next) {
     idle: 'Workbench checks for updates automatically.',
     checking: 'Checking for updates…',
     current: 'You’re up to date.',
-    available: 'Review the changes and download when you’re ready.',
+    available: 'Review the changes and update when you’re ready.',
     downloading: 'Downloading… ' + percent + '%',
     ready: 'The update is ready. Restart Workbench to install it.',
     confirming: 'Waiting for restart confirmation…',
@@ -35,7 +35,7 @@ function renderAppUpdate(next) {
   const action = byId('app-update-action');
   action.hidden = phase !== 'available' && !ready;
   action.disabled = pending;
-  action.textContent = ready ? 'Restart and install' : 'Download update';
+  action.textContent = ready ? 'Restart and install' : 'Update and restart';
 }
 
 function setupAppUpdates() {
@@ -47,8 +47,11 @@ function setupAppUpdates() {
   });
   byId('update-alert').onclick = () => showSettings('updates-panel');
   byId('app-update-check').onclick = () => run(() => api.checkAppUpdate());
-  byId('app-update-action').onclick = () => run(() => {
+  byId('app-update-action').onclick = () => run(async () => {
     if (updateState?.phase === 'ready') return api.installAppUpdate();
-    if (updateState?.phase === 'available') return api.downloadAppUpdate();
+    if (updateState?.phase === 'available') {
+      const downloaded = await api.downloadAppUpdate();
+      if (downloaded.phase === 'ready') return api.installAppUpdate();
+    }
   });
 }

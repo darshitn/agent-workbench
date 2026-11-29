@@ -20,7 +20,7 @@ test('an update shows release notes and requires consent to download and restart
     native.emit('update-downloaded');
   };
   native.quitAndInstall = (silent, relaunch) => {
-    assert.equal(silent, false);
+    assert.equal(silent, true);
     assert.equal(relaunch, true);
     installs++;
   };

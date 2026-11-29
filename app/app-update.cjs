@@ -75,7 +75,7 @@ function workbenchUpdater(updater, version, publish, confirmRestart) {
           return snapshot();
         }
         set({ phase: 'installing', error: null });
-        updater.quitAndInstall(false, true);
+        updater.quitAndInstall(true, true);
       } catch {
         set({ phase: 'ready', error: 'The installer could not start. Try restarting the app and checking again.' });
       }

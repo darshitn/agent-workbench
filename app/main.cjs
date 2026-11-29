@@ -89,11 +89,11 @@ function boot(options = {}) {
   }
 
   const updates = workbenchUpdater(options.updater || (
-    app.isPackaged && process.platform === 'win32' && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))
+    app.isPackaged && ['win32', 'darwin'].includes(process.platform) && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))
       ? require('electron-updater').autoUpdater : null
   ), app.getVersion(), state => emit('app-update', state), async () => {
     if (!terminals.size) return true;
-    const result = await dialog.showMessageBox(win, {
+    const result = await (options.confirmUpdate || dialog.showMessageBox)(win, {
       type: 'question', title: 'Restart Agent Workbench?',
       message: 'Installing the update will close the running terminals.',
       detail: 'Finish any active Codex turn or PowerShell command before restarting.',
@@ -146,7 +146,7 @@ function boot(options = {}) {
   }
 
   function terminalFor(projectId) {
-    return [...terminals.values()].find(entry => entry.projectId === projectId && entry.accountId && entry.kind !== 'agent');
+    return [...terminals.values()].reverse().find(entry => entry.projectId === projectId && entry.accountId && entry.kind !== 'agent');
   }
 
   function rpcFor(accountId, event) {
@@ -379,7 +379,8 @@ function boot(options = {}) {
     }
     deletingChats.add(project.id);
     try {
-      const running = terminalFor(project.id);
+      const running = [...terminals.values()].find(entry => entry.projectId === project.id &&
+        entry.accountId === accountId && entry.threadId === threadId) || terminalFor(project.id);
       if (active && running?.accountId === accountId) {
         if (approvedTerminalId !== running.id) throw new Error('The terminal changed. Reopen the chat menu to confirm which terminal will close.');
         await stopAndWait(running);
@@ -514,7 +515,11 @@ function boot(options = {}) {
             thread = sessions.find(item => item.updated >= target.openedAt) || null;
             if (!thread) handoff = await restoreHandoff(root, project, account.id);
           }
-          if (!thread && !handoff) thread = sessions.find(item => item.id === target?.threadId) || sessions[0] || null;
+          if (!thread && !handoff && target?.threadId) {
+            thread = sessions.find(item => item.id === target.threadId) ||
+              (await readSessions(home, project.folder, false, { threadId: target.threadId }))[0];
+          }
+          if (!thread && !handoff) thread = sessions[0] || null;
           if (!thread && !handoff && previous?.accountId && previous.accountId !== account.id) {
             const source = store.account(previous.accountId);
             const history = await readSessions(store.accountHome(source.id), project.folder);
@@ -526,7 +531,27 @@ function boot(options = {}) {
             }
           }
         }
-        if (thread) args.push('resume', thread.id);
+        if (thread) {
+          const candidates = [...terminals.values()].filter(view =>
+            view.projectId === project.id && view.accountId === account.id && view.kind !== 'agent');
+          let existing = candidates.find(view => !view.handoff && view.threadId === thread.id);
+          if (!existing && request.preserveChat === true) {
+            const unknown = candidates.filter(view => !view.threadId && thread.created >= view.startedAt);
+            if (unknown.length === 1) {
+              const recent = (await readSessions(home, project.folder)).filter(entry =>
+                entry.created >= unknown[0].startedAt && !candidates.some(view => view.threadId === entry.id));
+              if (recent.length === 1 && recent[0].id === thread.id) existing = unknown[0];
+            }
+          }
+          if (existing) {
+            store.setPosition(project.id, account.id, thread.id, false);
+            existing.threadId = thread.id;
+            terminals.delete(existing.id);
+            terminals.set(existing.id, existing);
+            return { id: existing.id, threadId: thread.id, reused: true, state: snapshot() };
+          }
+          args.push('resume', thread.id);
+        }
         // Interactive Windows terminals use a private foreground server. This also
         // allows long profile paths and concurrent projects in the same account.
         if (!isMac) {
@@ -557,15 +582,18 @@ function boot(options = {}) {
       }
       env.TERM = 'xterm-256color';
       env.COLORTERM = 'truecolor';
+      const startedAt = Date.now();
       const terminal = launchPty(command, args, {
         name: 'xterm-256color', cwd: project.folder, env, useConptyDll: true,
         cols: dimensions(request.cols, 400), rows: dimensions(request.rows, 250)
       });
       const previous = isAgent ? [...terminals.values()].find(entry => entry.projectId === project.id && entry.accountId === account.id)
-        : account ? terminalFor(project.id) : null;
-      if (previous) stop(previous.id);
+        : account ? (Object.hasOwn(request, 'previousId') ? terminals.get(request.previousId) : terminalFor(project.id)) : null;
+      if (previous && previous.projectId !== project.id) { terminal.kill(); throw new Error('The project terminal changed. Try again.'); }
+      const keepChat = request.preserveChat === true && thread && request.threadId && !request.sourceAccountId && previous?.accountId === account?.id;
+      if (previous && !keepChat) stop(previous.id);
       const current = { id, projectId: project.id, terminal, accountId: account?.id, kind: request.kind, label: custom?.label,
-        threadId: request.threadId, sourceAccountId: request.sourceAccountId, handoff, resumed: Boolean(thread),
+        startedAt, threadId: thread?.id || request.threadId, sourceAccountId: request.sourceAccountId, handoff, resumed: Boolean(thread),
         backlog: '', subscriptions: [] };
       terminals.set(id, current);
       current.subscriptions.push(terminal.onData(data => {
@@ -595,7 +623,7 @@ function boot(options = {}) {
         stop(id);
         throw error;
       }
-      return { id, label: custom?.label, handoff: Boolean(handoff), resumed: Boolean(thread), state: snapshot() };
+      return { id, threadId: thread?.id, label: custom?.label, handoff: Boolean(handoff), resumed: Boolean(thread), state: snapshot() };
     } finally { opening = false; }
   }
 

@@ -55,7 +55,7 @@ function disposeView(view) {
   if (live === view) activate(null);
   if (dockTerminal(view)) removeShellView(view);
   else if (view.kind === 'agent') agentViews.delete(agentViewKey(view.projectId, view.accountId));
-  else views.delete(view.projectId);
+  else if (views.get(view.projectId) === view) views.delete(view.projectId);
   sessions.delete(view.id);
   view.terminal.dispose();
   view.mount.remove();
@@ -135,7 +135,9 @@ function viewForProject(projectId, snapshot = state) {
 function runningProjectView(projectId) {
   const selected = viewForProject(projectId);
   if (selected && !selected.exited) return selected;
-  return [...sessions.values()].find(view => view.projectId === projectId && !dockTerminal(view) && !view.exited);
+  const codex = views.get(projectId);
+  if (codex && !codex.exited) return codex;
+  return [...sessions.values()].reverse().find(view => view.projectId === projectId && !dockTerminal(view) && !view.exited);
 }
 
 async function focusRunningProject(projectId) {
@@ -636,7 +638,8 @@ async function switchTerminal(projectId, accountId, kind, threadId, approved = f
   busy = true;
   try {
     const previous = kind === 'agent' ? agentViews.get(agentViewKey(projectId, accountId)) : views.get(projectId);
-    if (!approved && previous && !await askToClose('Replace this project’s terminal?', previous)) return false;
+    const sameAccountChat = !approved && kind === 'codex' && threadId && !sourceAccountId && previous?.accountId === accountId;
+    if (!approved && !sameAccountChat && previous && !await askToClose('Replace this project’s terminal?', previous)) return false;
     if (kind !== 'agent' && (!accountId || !state.cli)) {
       await focusProject(projectId);
       return true;
@@ -647,13 +650,20 @@ async function switchTerminal(projectId, accountId, kind, threadId, approved = f
     pending = { id, data: [], exited: false };
     const measured = !showingHome && !host.hidden ? fit?.proposeDimensions() : null;
     const opened = await api.openTerminal({
-      id, projectId, accountId, kind, threadId, sourceAccountId, handoffText,
+      id, projectId, accountId, kind, threadId, sourceAccountId, handoffText, preserveChat: Boolean(sameAccountChat), previousId: previous?.id || null,
       cols: measured?.cols || 100, rows: measured?.rows || 30
     });
     const buffer = pending;
     pending = null;
-    disposeView(previous);
-    const view = createView({ id: opened.id, projectId, accountId, kind, threadId, sourceAccountId,
+    if (opened.reused) {
+      const existing = sessions.get(opened.id);
+      existing.threadId = opened.threadId || threadId;
+      views.set(projectId, existing);
+      await focusProject(projectId, opened.state);
+      return true;
+    }
+    if (!sameAccountChat) disposeView(previous);
+    const view = createView({ id: opened.id, projectId, accountId, kind, threadId: opened.threadId || threadId, sourceAccountId,
       handoff: opened.handoff, resumed: opened.resumed, exited: buffer.exited });
     for (const text of buffer.data) view.terminal.write(text);
     showingHome = false;
@@ -680,7 +690,8 @@ async function focusProject(id, selected) {
 
 async function openProject(id) {
   if (busy) return;
-  if (viewForProject(id)) return focusProject(id);
+  const existing = viewForProject(id);
+  if (existing && !existing.exited) return focusProject(id);
   const agent = state.agentSelections?.[id];
   if (agent && accountFor(agent)) return switchTerminal(id, agent, 'agent', null, true);
   return switchTerminal(id, accountIdFor(id), 'codex', null, true);
@@ -918,9 +929,7 @@ async function removeWorkspace(project) {
   if (!await confirmAction('Remove ' + workspaceName(project) + '?',
     'The folder, files, and chats stay on disk.' + terminalWarning, 'Remove project')) return;
   const removed = await api.removeProject(project.id);
-  disposeView(views.get(project.id));
-  for (const view of agentViews.values()) if (view.projectId === project.id) disposeView(view);
-  for (const view of shellDocks.get(project.id)?.views.values() || []) disposeView(view);
+  for (const view of sessions.values()) if (view.projectId === project.id) disposeView(view);
   shellDocks.delete(project.id);
   expandedChats.delete(project.id);
   sidebarChats.delete(project.id);
@@ -1406,6 +1415,21 @@ function connect() {
   byId('appearance').onchange = event => run(async () => update(await api.saveSettings({ appearance: event.target.value })));
   byId('usage-mode').onchange = event => run(async () => update(await api.saveSettings({ usage: event.target.value })));
   byId('font-size').onchange = event => run(async () => update(await api.saveSettings({ fontSize: event.target.valueAsNumber })));
+  const lastUsagePoll = new Map();
+  function refreshActiveUsage() {
+    if (document.hidden || !state || refreshing) return;
+    const active = new Set([...sessions.values()].filter(view => !view.exited && isCodexAccount(accountFor(view.accountId))).map(view => view.accountId));
+    const now = Date.now();
+    for (const id of active) {
+      const last = Math.max(lastUsagePoll.get(id) || 0, state.statuses[id]?.refreshedAt || 0);
+      if (now - last < 60000) continue;
+      lastUsagePoll.set(id, now);
+      void api.refreshAccounts(id).catch(() => {});
+    }
+  }
+  setInterval(refreshActiveUsage, 60000);
+  document.addEventListener('visibilitychange', refreshActiveUsage);
+  window.addEventListener('focus', refreshActiveUsage);
   api.onAccountStatus(status => {
     if (!state || !accountFor(status.id)) return;
     state.statuses[status.id] = status;

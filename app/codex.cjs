@@ -210,6 +210,7 @@ async function* fileLines(file) {
 
 async function sessionHeader(file, folder) {
   let id;
+  let created;
   for await (const line of fileLines(file)) {
     if (!id) {
       if (!line.trim()) continue;
@@ -218,10 +219,11 @@ async function sessionHeader(file, folder) {
       if (typeof metadata?.cwd !== 'string' || !path.isAbsolute(metadata.cwd) ||
           projectKey(metadata.cwd) !== projectKey(folder) || !uuid.test(metadata.id)) return null;
       id = metadata.id;
+      created = Date.parse(metadata.timestamp || record.timestamp);
       continue;
     }
     const message = asMessage(parseRecord(line));
-    if (message) return { id, title: message.role === 'user' ? message.content : 'Saved terminal conversation' };
+    if (message) return { id, created, title: message.role === 'user' ? message.content : 'Saved terminal conversation' };
   }
   return null;
 }
@@ -251,7 +253,7 @@ async function readSessions(home, folder, archived = false, { limit = 35, thread
         const header = await sessionHeader(file, folder);
         if (!header || (threadId && header.id !== threadId)) return null;
         const { mtimeMs } = await fsp.stat(file);
-        return { id: header.id, file, updated: mtimeMs, title: header.title.replace(/\s+/g, ' ').slice(0, 98) };
+        return { id: header.id, file, created: header.created, updated: mtimeMs, title: header.title.replace(/\s+/g, ' ').slice(0, 98) };
       } catch (error) {
         if (error.code === 'ENOENT' || (error.code === 'EACCES' && !file.endsWith('-' + threadId + '.jsonl'))) return null;
         throw error;
