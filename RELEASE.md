@@ -1,4 +1,10 @@
-# Windows release runbook
+# Desktop releases
+
+The **Release desktop builds** workflow builds Windows x64, Apple silicon, and Intel Mac packages for application changes pushed to main. Each run assigns a monotonically increasing 0.2 build version, runs unit tests and a packaged shell test on each architecture, and publishes when all three jobs pass. The default is a private preview with manual installation.
+
+For automatic updates enable the repository variable `SIGNED_UPDATES=true`. Set `UPDATE_REPOSITORY` to a public GitHub repository for signed release assets and provide `UPDATE_PUBLISH_TOKEN` with contents write access there. Configure repository secrets for Windows and Mac signing, and the publisher variable, using the names below. The automatic workflow reads repository-level secrets. Apple notarization and a trusted Windows signature are required. Users install a signed build once. Subsequent releases are offered in Settings → Updates, with a restart confirmation when terminals are open. Test the first signed upgrade across two releases on clean Windows and Mac installations before promoting the update channel.
+
+## Manual Windows release runbook
 
 Agent Workbench ships as a per-user Windows x64 installer. The installer includes Electron and the native terminal library. Users install the [official Windows Codex CLI](https://learn.chatgpt.com/docs/codex/cli) separately. The supported app update channel is stable GitHub Releases.
 
@@ -23,7 +29,7 @@ To test the installer manually, copy `dist/Agent-Workbench-Setup-<version>-x64.e
 
 - Bump the application version and commit the lockfile. Write that release's notes, push the matching tag, and repeat the draft workflow. Never replace already published assets. Fix a bad release by shipping a higher version.
 - Before the public launch, use a separate public staging repository and two successive signed versions. Install the lower version, publish the higher one, and verify the in-app notice, notes, download, restart, and upgraded version. Repeat with an active terminal to check the restart prompt and with an interrupted download to check retry. Retain real test installation results with your release checklist.
-- Workbench checks its release feed after startup and periodically while open. Users can also check in **Settings → Updates**. Download and restart are separate actions so long-running terminals can finish. The installer is checked against the release manifest checksum and the Windows signing publisher.
+- Workbench checks its release feed after startup and periodically while open. Users can also check in **Settings → Updates**. Update and restart downloads the package and asks for confirmation when terminals are running. The installer is checked against the release manifest checksum and the Windows signing publisher.
 - First-time users need the signed installer. Users of the source checkout or unsigned test build must install that signed build once to join the update channel.
 
 Run `npm audit --omit=dev` for shipped dependencies and `npm audit` for the full build toolchain at each release. Record the results with that version.

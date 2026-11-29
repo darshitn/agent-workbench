@@ -7,6 +7,8 @@ const { version } = require('./package.json');
 const release = process.argv.includes('always');
 const signedMac = process.env.WORKBENCH_SIGN_MAC === '1';
 const repository = process.env.WORKBENCH_GITHUB_REPOSITORY;
+const feedRepo = process.env.WORKBENCH_UPDATE_REPO;
+if (feedRepo && !/^[\w.-]+\/[\w.-]+$/.test(feedRepo)) throw new Error('Invalid update repository');
 const publisherName = process.env.WORKBENCH_WINDOWS_PUBLISHER?.trim();
 if (release) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Use a stable package version for public releases.');
@@ -36,7 +38,7 @@ module.exports = {
     onlyLoadAppFromAsar: true
   },
   npmRebuild: false,
-  forceCodeSigning: release || signedMac,
+  forceCodeSigning: release || signedMac || Boolean(feedRepo),
   ...(process.platform === 'win32' || process.platform === 'darwin' ? { electronDist: 'node_modules/electron/dist' } : {}),
   async afterPack({ electronPlatformName, appOutDir }) {
     if (electronPlatformName !== 'darwin') return;
@@ -45,7 +47,7 @@ module.exports = {
     require('./scripts/prepare-mac-pty.cjs').prepareMacPty(pty);
   },
   mac: {
-    ...(signedMac ? { hardenedRuntime: true, notarize: false } : { identity: '-', hardenedRuntime: false }),
+    ...(signedMac ? { hardenedRuntime: true, notarize: Boolean(feedRepo) } : { identity: '-', hardenedRuntime: false }),
     extraResources: ['THIRD-PARTY-NOTICES.md', 'PRIVACY.md'],
     icon: 'build/icon.icns', category: 'public.app-category.developer-tools',
     target: ['zip'], artifactName: 'Agent-Workbench-${version}-mac-${arch}.${ext}'
@@ -55,7 +57,7 @@ module.exports = {
     icon: 'build/icon.ico',
     target: [{ target: 'nsis', arch: ['x64'] }],
     verifyUpdateCodeSignature: true,
-    ...(release ? { signtoolOptions: { publisherName } } : {})
+    ...(release || feedRepo ? { signtoolOptions: { publisherName } } : {})
   },
   nsis: {
     artifactName: 'Agent-Workbench-Setup-${version}-${arch}.${ext}',
@@ -67,5 +69,5 @@ module.exports = {
   ...(release ? {
     publish: { provider: 'github', owner, repo, private: false, releaseType: 'draft', vPrefixedTagName: true },
     releaseInfo: { releaseNotesFile: 'RELEASE-NOTES.md' }
-  } : { publish: null })
+  } : { publish: feedRepo ? { provider: 'generic', url: 'https://github.com/' + feedRepo + '/releases/latest/download/', channel: process.platform === 'darwin' ? 'latest-' + process.arch : 'latest' } : null })
 };

@@ -12,7 +12,7 @@ Drag cards in the workspace’s **Agent profiles** row to arrange them. With a c
 
 ## Download the desktop preview
 
-Choose your platform from the [0.1.0 preview release](https://github.com/darshitn/agent-workbench/releases/tag/v0.1.0-preview.1). On a Mac, open **About This Mac**. Choose `arm64` for an Apple chip or `x64` for an Intel processor. Extract the ZIP and move AgentWorkbench to Applications. The Mac previews use ad hoc signatures and await Apple notarization. The Windows preview installer is unsigned. Install your coding CLI separately.
+Choose your platform from the [desktop releases](https://github.com/darshitn/agent-workbench/releases). On a Mac, open **About This Mac**. Choose `arm64` for an Apple chip or `x64` for an Intel processor. Extract the ZIP and move AgentWorkbench to Applications. The Mac previews use ad hoc signatures and await Apple notarization. The Windows preview installer is unsigned. Install your coding CLI separately.
 
 ## Repository guide
 
@@ -28,7 +28,7 @@ Choose your platform from the [0.1.0 preview release](https://github.com/darshit
 
 Download the signed Windows x64 installer from the repository's **Releases** page when a release is published. Install the [official Codex CLI for Windows](https://learn.chatgpt.com/docs/codex/cli) separately, then reopen Workbench. The installed app can run PowerShell before Codex is installed.
 
-Workbench releases appear in **Settings → Updates** with their release notes. Download the update and choose **Restart and install** when your terminals can close. Update the Codex CLI separately using its official installer.
+Workbench releases appear in **Settings → Updates** with their release notes. Choose **Update and restart** to download and install in one action. With running terminals, Workbench asks before restarting. Update the Codex CLI separately using its official installer.
 
 See the [privacy note](PRIVACY.md) for local data locations and the [release runbook](RELEASE.md) for building and signing the installer.
 
@@ -48,7 +48,7 @@ On Windows, double-click **Start-Workbench.cmd**. For a fresh checkout, install 
 
 Add a project folder from the left sidebar. The terminal opens in that directory. Opening another project keeps the other terminals running. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to move between running projects. Workbench runs supported Codex CLIs in foreground mode so long Windows profile paths work. Use **Manage accounts** to add separate profiles, open the browser sign-in flow, or copy a sign-in link. The account cards show the usage windows the service reports. Settings controls the terminal font, black glass or solid surfaces, and how usage percentages are displayed. Use `/model` in the Codex terminal to select its model.
 
-Click a folder row to expand or collapse its saved chats, then click a chat to resume it. Right-click and choose **Open workspace** to open its terminal directly. Hover over a project and select its compose icon to start a new chat in that folder. Right-click the project or use its three-dot menu to pin it, edit its display name, assign a section, or remove it from the sidebar. Remove project keeps the folder and saved chats on disk.
+Click a project name to return to its last workspace and profile. Click the folder icon to expand or collapse saved chats. Opening a chat in the same Codex profile keeps its other running chat available. Usage limits refresh automatically for active Codex profiles while Workbench is visible. Hover over a project and select its compose icon to start a new chat in that folder. Right-click the project or use its three-dot menu to pin it, edit its display name, assign a section, or remove it from the sidebar. Remove project keeps the folder and saved chats on disk.
 
 Press **Ctrl+Shift+G** or use General’s compose icon to chat without opening a project folder. General has its own local workspace and can run alongside your projects.
 
