@@ -639,6 +639,7 @@ function boot(options = {}) {
   function register() {
     handle('bootstrap', snapshot);
     handle('app-update:state', updates.snapshot);
+    handle('app-update:releases', () => shell.openExternal('https://github.com/darshitn/agent-workbench/releases'));
     handle('app-update:check', updates.check);
     handle('app-update:download', updates.download);
     handle('app-update:install', updates.install);

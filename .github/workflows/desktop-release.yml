@@ -48,6 +48,7 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
         run: |
           if ($env:SIGNED -eq 'true' -and (!$env:WORKBENCH_UPDATE_REPO -or !$env:WORKBENCH_WINDOWS_PUBLISHER -or !$env:CSC_LINK)) { throw 'Configure the signed Windows feed first.' }
+          if ($env:SIGNED -ne 'true') { Remove-Item Env:CSC_LINK, Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue }
           npm run build:win
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ($env:SIGNED -eq 'true') {
@@ -73,6 +74,7 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
         run: |
           if [[ "$SIGNED" == true ]]; then test -n "$WORKBENCH_UPDATE_REPO" && test -n "$CSC_LINK" || exit 1; fi
+          if [[ "$SIGNED" != true ]]; then unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD; fi
           npm run build:mac
           ditto -x -k "$(ls dist/*-mac-*.zip)" "$RUNNER_TEMP/verify"
           bundle="$RUNNER_TEMP/verify/AgentWorkbench.app"

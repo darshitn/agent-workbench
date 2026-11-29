@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const actions = {
   bootstrap: 'bootstrap',
-  appUpdateState: 'app-update:state', checkAppUpdate: 'app-update:check',
+  appUpdateState: 'app-update:state', checkAppUpdate: 'app-update:check', openReleases: 'app-update:releases',
   downloadAppUpdate: 'app-update:download', installAppUpdate: 'app-update:install',
   listSkills: 'skills:list', importSkill: 'skills:import', deleteSkill: 'skills:delete', openSkillsFolder: 'skills:folder',
   chooseSkillsFolder: 'skills:choose-folder', resetSkillsFolder: 'skills:reset-folder',

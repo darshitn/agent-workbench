@@ -12,7 +12,7 @@ function renderAppUpdate(next) {
   alert.textContent = ready ? 'Update ready' : phase === 'downloading' ? 'Downloading update' : 'Update available';
   byId('app-update-version').textContent = 'Installed version ' + version;
   byId('app-update-status').textContent = error || {
-    unavailable: 'App updates are available in release builds with an update feed.',
+    unavailable: 'Download the newest desktop preview from GitHub Releases.',
     idle: 'Workbench checks for updates automatically.',
     checking: 'Checking for updates…',
     current: 'You’re up to date.',
@@ -22,7 +22,8 @@ function renderAppUpdate(next) {
     confirming: 'Waiting for restart confirmation…',
     installing: 'Restarting to install the update…'
   }[phase] || '';
-  byId('app-update-check').disabled = pending || phase === 'unavailable' || ready;
+  byId('app-update-check').disabled = pending || ready;
+  byId('app-update-check').textContent = phase === 'unavailable' ? 'Open downloads' : 'Check for updates';
   byId('app-update-release').hidden = !nextVersion;
   byId('app-update-release-title').textContent = nextVersion ? 'Version ' + nextVersion : '';
   const date = releaseDate ? new Date(releaseDate) : null;
@@ -46,7 +47,8 @@ function setupAppUpdates() {
     if (!updateState) renderAppUpdate(initial);
   });
   byId('update-alert').onclick = () => showSettings('updates-panel');
-  byId('app-update-check').onclick = () => run(() => api.checkAppUpdate());
+  byId('app-update-check').onclick = () => run(() =>
+    updateState?.phase === 'unavailable' ? api.openReleases() : api.checkAppUpdate());
   byId('app-update-action').onclick = () => run(async () => {
     if (updateState?.phase === 'ready') return api.installAppUpdate();
     if (updateState?.phase === 'available') {
