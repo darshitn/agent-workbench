@@ -137,6 +137,33 @@ test('Codex profile skill paths share installs and restore existing local skills
   assert.deepEqual(fs.readdirSync(library), ['installed-skill']);
 });
 
+test('saved chats exclude spawned agents even when their titles match real chats', async t => {
+  const home = temp(t);
+  const folder = path.join(home, 'project');
+  const parent = randomUUID();
+  const fork = randomUUID();
+  const child = randomUUID();
+  const legacy = randomUUID();
+  for (const archived of [false, true]) {
+    const directory = path.join(home, archived ? 'archived_sessions' : 'sessions');
+    fs.mkdirSync(directory);
+    for (const metadata of [
+      { id: parent, thread_source: 'user' },
+      { id: fork, forked_from_id: parent },
+      { id: child, thread_source: 'subagent' },
+      { id: legacy, source: { subagent: { thread_spawn: { parent_thread_id: parent } } } }
+    ]) {
+      fs.writeFileSync(path.join(directory, 'rollout-' + metadata.id + '.jsonl'), [
+        { type: 'session_meta', payload: { cwd: folder, ...metadata } },
+        { type: 'event_msg', payload: { type: 'user_message', message: 'Same opening' } }
+      ].map(JSON.stringify).join('\n'));
+    }
+    const sessions = await readSessions(home, folder, archived);
+    assert.deepEqual(sessions.map(entry => entry.id).sort(), [parent, fork].sort());
+    assert.deepEqual(await readSessions(home, folder, archived, { threadId: child }), []);
+  }
+});
+
 test('complete history and direct chat lookup include older conversations', async t => {
   const home = temp(t);
   const folder = path.join(home, 'project');
