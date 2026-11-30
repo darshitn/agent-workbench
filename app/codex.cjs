@@ -216,6 +216,9 @@ async function sessionHeader(file, folder) {
       if (!line.trim()) continue;
       const record = parseRecord(line);
       const metadata = record?.type === 'session_meta' && record.payload;
+      // Spawned agents share their parent's project and can inherit its opening
+      // messages, but their rollouts cannot be resumed as standalone chats.
+      if (metadata?.thread_source === 'subagent' || metadata?.source?.subagent != null) return null;
       if (typeof metadata?.cwd !== 'string' || !path.isAbsolute(metadata.cwd) ||
           projectKey(metadata.cwd) !== projectKey(folder) || !uuid.test(metadata.id)) return null;
       id = metadata.id;
