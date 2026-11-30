@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101110">
+  <meta name="description" content="Keep coding agents, terminals and conversations together in a local desktop workspace for Windows and macOS.">
+  <title>Agent Workbench — A desktop workspace for coding agents</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/page.css">
+  <script defer src="assets/motion.js"></script>
+  <script defer src="assets/workspace.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="frame mast-in">
+  <a class="wordmark" href="#top"><img src="assets/mark.svg" width="32" height="32" alt="">Agent Workbench</a>
+  <nav aria-label="Main navigation"><a href="#workspace">Workspace</a><a href="#features">Features</a><a class="nav-get" href="#download">Get Workbench <span aria-hidden="true">↗</span></a></nav>
+</div></header>
+<main id="main">
+<section class="hero" aria-labelledby="headline"><div class="frame hero-grid">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="signal"></span> Desktop preview <span class="rule"></span> <!--version--></p>
+    <h1 id="headline"><span>Many agents.</span> <span>One <em>workbench.</em></span></h1>
+    <p class="intro">A local desktop workspace for coding agents. Switch projects, keep terminals running, and pick up every Codex chat with its original account.</p>
+    <div class="actions"><a class="button primary" href="#download"><span aria-hidden="true">↓</span> <!--offer--></a><a class="tour" href="#workspace">Try the workspace <span aria-hidden="true">↘</span></a></div>
+    <p class="platform"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h6v5H1zm8 0h6v5H9zM1 9h6v5H1zm8 0h6v5H9z"/></svg> Windows <i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 2c.2 2.3-1.6 4.4-4 4.8-.4-2 1.5-4.5 4-4.8ZM19 12c0 2 1.3 3.7 3 4.2-.7 2.5-2.7 6.1-5 6.1-1.6 0-2.1-.8-3.8-.8s-2.4.8-3.8.8C6 22.3 3 16.4 3 12.5c0-3.6 2.4-6.1 5.3-6.1 1.7 0 3 .9 4.4.9s2.8-1.1 4.7-1c1.8.1 3.2.8 4.2 2.1-1.6 1-2.6 2.1-2.6 3.6Z"/></svg> macOS</p>
+  </div>
+  <div class="product-stage">
+    <div class="stage-switch" role="group" aria-label="Product preview" hidden>
+      <button type="button" aria-pressed="true" aria-controls="home-view" data-preview="home-view">Home</button>
+      <button type="button" aria-pressed="false" aria-controls="desktop-view" data-preview="desktop-view">Workspace</button>
+      <button type="button" aria-pressed="false" aria-controls="model-view" data-preview="model-view">Layer model</button>
+    </div>
+    <figure class="home-view" id="home-view">
+      <a class="home-capture desktop-capture" data-capture="Workbench Home" href="assets/screens/home.png" aria-label="Inspect the full Workbench Home screenshot">
+        <picture>
+          <source media="(max-width: 700px)" srcset="assets/screens/home-compact.png" width="1170" height="790">
+          <img src="assets/screens/home-preview.png" width="1868" height="1492" fetchpriority="high" alt="Workbench Home with weekly account limits, a seven-day token chart, and shortcuts to the running Atlas and Signal projects">
+        </picture>
+        <span class="expand-mark" aria-hidden="true">⤢</span>
+      </a>
+      <figcaption class="home-caption">
+        <div><strong>Before your next session</strong><span>Check the weekly allowance, review recent token activity, then reopen a running project.</span></div>
+        <small>Sample data</small>
+      </figcaption>
+    </figure>
+    <figure class="desktop-view" id="desktop-view" hidden>
+      <a class="desktop-capture" data-capture="Project workspace" href="assets/screens/workspace.png" aria-label="Enlarge the project workspace screenshot">
+        <picture>
+          <source media="(max-width: 700px)" srcset="assets/screens/workspace-detail.png" width="1868" height="1492">
+          <img src="assets/screens/workspace.png" width="3300" height="2205" loading="lazy" alt="Workbench with two projects in the sidebar and distinct Codex profiles above the terminal">
+        </picture>
+
+        <span class="expand-mark" aria-hidden="true">⤢</span>
+      </a>
+      <figcaption><span class="capture-dot"></span> Project workspace <span class="capture-meta">Windows · sample project</span></figcaption>
+    </figure>
+    <figure class="instrument" id="model-view" hidden aria-label="An illustrated stack of the three parts of a workspace">
+    <div class="art-scroll"><div class="art-tilt"><picture class="slice lid"><source media="(max-width:600px)" srcset="assets/module-small.webp"><img class="module" width="1536" height="1024" loading="lazy" src="assets/module.webp" alt="Three stacked modules with a terminal prompt engraved in amber glass"></picture><picture class="slice core" aria-hidden="true"><source media="(max-width:600px)" srcset="assets/module-small.webp"><img class="module" width="1536" height="1024" loading="lazy" src="assets/module.webp" alt=""></picture><picture class="slice base" aria-hidden="true"><source media="(max-width:600px)" srcset="assets/module-small.webp"><img class="module" width="1536" height="1024" loading="lazy" src="assets/module.webp" alt=""></picture></div><div class="scope" aria-hidden="true"><i></i><span id="scope-label">PROJECT</span></div></div>
+    <div class="datum north" aria-hidden="true">+</div><div class="datum south" aria-hidden="true">+</div>
+    
+    <figcaption><div class="layers" role="group" aria-label="Inspect workspace layers"><button aria-pressed="true" data-layer="0">Project</button><button aria-pressed="false" data-layer="1">Profile</button><button aria-pressed="false" data-layer="2">Session</button></div><span class="layer-hint" role="status">The working directory</span></figcaption>
+  </figure>
+  </div>
+</div></section>
+<div class="compat"><div class="frame compat-in"><span class="micro">Bring your CLI</span><span class="tool"><b aria-hidden="true">⌘</b> Codex</span><span class="tool"><b aria-hidden="true">✳</b> Claude Code</span><span class="tool"><b aria-hidden="true">≋</b> Hermes</span><span class="tool"><b aria-hidden="true">›_</b> Custom CLI</span></div></div>
+<section id="workspace" class="lab light"><div class="frame">
+  <div class="chapter"><span class="bar"></span> Interactive workspace</div>
+  <div class="section-head"><h2>Change projects. <br><em>Stay in session.</em></h2><p>Try switching between the sample projects. Each one keeps its terminal, working directory, and account together.</p></div>
+  <div id="lab-root"><div class="fallback"><h3>Atlas / Codex 1</h3><code>~/projects/atlas<br>✓ 18 tests passed</code><noscript><p>Enable JavaScript to switch sample projects.</p></noscript></div></div>
+</div></section>
+<section class="features frame" id="features"><div class="feature-intro"><h2>Context that <br><em>stays with you.</em></h2><figure class="routing" aria-label="Sample saved conversation path">
+  <div class="route-labels"><span id="route-input">Atlas</span><span id="route-output">Codex 1</span></div>
+  <svg viewBox="0 0 360 76" preserveAspectRatio="none" aria-hidden="true">
+    <g><path d="M0 14H77Q83 14 89 20L111 42Q117 48 124 48H245Q252 48 259 41L278 22Q284 16 292 16H360"/><path d="M0 39H96Q102 39 108 33L123 18Q129 12 135 12H237Q244 12 250 18L268 36Q274 42 282 42H360"/><path d="M0 65H86Q94 65 100 59L118 41Q124 35 131 35H227Q235 35 241 41L259 59Q265 65 273 65H360"/></g>
+    
+  </svg><figcaption>Resume the original conversation</figcaption>
+</figure></div>
+<div class="feature-list">
+  <details open><summary><span class="feature-glyph" aria-hidden="true">↳</span>Saved conversations</summary><div><p>Open a saved Codex chat in its original account. To continue with a different profile, review the handoff before starting a new session.</p><code>.agent-workbench/handoffs/</code><a class="feature-capture" data-capture="Saved sessions" href="assets/screens/sessions.png" aria-label="Enlarge the saved sessions screenshot">
+      <img loading="lazy" decoding="async" src="assets/screens/sessions-detail.png" width="2070" height="1177" alt="A saved chat with a preview, Resume button and account selector">
+      <span class="expand-mark" aria-hidden="true">⤢</span>
+    </a></div></details>
+  <details><summary><span class="feature-glyph" aria-hidden="true">⊞</span>Shared skill library</summary><div><p>Choose a folder in Settings → Skills. Newly opened Codex terminals read skills from the same directory, and future skill installs land there.</p><code>~/.agents/skills/</code><a class="feature-capture" data-capture="Shared skills settings" href="assets/screens/skills.png" aria-label="Enlarge the shared skills settings screenshot">
+      <img loading="lazy" decoding="async" src="assets/screens/skills-detail.png" width="1575" height="1150" alt="The Skills panel showing the shared folder, import control and installed sample skill">
+      <span class="expand-mark" aria-hidden="true">⤢</span>
+    </a></div></details>
+  <details><summary><span class="feature-glyph" aria-hidden="true">▥</span>Account usage</summary><div><p>Check provider-reported limits separately from locally recorded Codex token counts. External profiles can use a linked usage report when available.</p><code>Home → Token usage</code><a class="feature-capture" data-capture="Account usage" href="assets/screens/home.png" aria-label="Enlarge the account usage screenshot">
+      <img loading="lazy" decoding="async" src="assets/screens/usage-detail.png" width="1850" height="740" alt="Codex 1 token activity for seven days, with daily bars and totals">
+      <span class="expand-mark" aria-hidden="true">⤢</span>
+    </a></div></details>
+</div></section>
+<section id="download" class="download"><div class="frame release-grid"><div><p class="chapter"><span class="bar"></span> Desktop release <!--version--></p><h2>Get <em>Workbench.</em></h2><p>Install your coding CLI, add a project folder, then choose a profile in Settings → Accounts.</p><p class="trust">An independent desktop project. Your CLI connects to its provider. Project settings and account credentials stay on your computer.</p><a class="text-link" href="assets/privacy.txt">Privacy note ↗</a></div>
+<div class="release"><!--builds--><p class="release-note">Windows preview installers are unsigned. Mac previews use ad hoc signatures and await notarization. Install preview updates manually.</p></div></div></section>
+</main><footer class="frame"><a class="wordmark" href="#top"><img src="assets/mark.svg" width="26" height="26" alt="">Agent Workbench</a><a class="back" href="#top">Back to top ↑</a></footer>
+<dialog id="capture-viewer" aria-labelledby="capture-title">
+  <div class="viewer-bar"><h2 id="capture-title">Desktop screenshot</h2><button type="button" data-zoom aria-pressed="false">Actual size</button><button type="button" data-close autofocus>Close</button></div>
+  <div class="viewer-scroll" tabindex="0" aria-label="Screenshot"><img alt="" id="capture-image"></div>
+  <p class="viewer-error" hidden>Screenshot unavailable. <a href="#">Open the image directly</a></p>
+</dialog>
+</body></html>

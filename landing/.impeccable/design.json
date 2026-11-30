@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T19:09:06.573Z",
+  "title": "Design System: Agent Workbench landing page",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#101110",
+        "tonalRamp": [
+          "oklch(15% 0.003 145)",
+          "oklch(26% 0.004 145)",
+          "oklch(38% 0.006 145)",
+          "oklch(49% 0.006 145)",
+          "oklch(61% 0.006 145)",
+          "oklch(72% 0.005 145)",
+          "oklch(84% 0.003 145)",
+          "oklch(95% 0.001 145)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm paper",
+        "canonical": "#efefeb",
+        "tonalRamp": [
+          "oklch(15% 0.007 94)",
+          "oklch(26% 0.012 94)",
+          "oklch(38% 0.015 94)",
+          "oklch(49% 0.016 94)",
+          "oklch(61% 0.015 94)",
+          "oklch(72% 0.012 94)",
+          "oklch(84% 0.008 94)",
+          "oklch(95% 0.003 94)"
+        ]
+      },
+      "type": {
+        "role": "neutral",
+        "displayName": "Warm white",
+        "canonical": "#f4f3ed",
+        "tonalRamp": [
+          "oklch(15% 0.004 96)",
+          "oklch(26% 0.007 96)",
+          "oklch(38% 0.008 96)",
+          "oklch(49% 0.009 96)",
+          "oklch(61% 0.008 96)",
+          "oklch(72% 0.007 96)",
+          "oklch(84% 0.004 96)",
+          "oklch(95% 0.001 96)"
+        ]
+      },
+      "orange": {
+        "role": "primary",
+        "displayName": "Signal orange",
+        "canonical": "#ff773d",
+        "tonalRamp": [
+          "oklch(15% 0.082 43)",
+          "oklch(26% 0.131 43)",
+          "oklch(38% 0.167 43)",
+          "oklch(49% 0.180 43)",
+          "oklch(61% 0.169 43)",
+          "oklch(72% 0.139 43)",
+          "oklch(84% 0.087 43)",
+          "oklch(95% 0.028 43)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Graphite divider",
+        "canonical": "#353631",
+        "tonalRamp": [
+          "oklch(15% 0.004 111)",
+          "oklch(26% 0.007 111)",
+          "oklch(38% 0.008 111)",
+          "oklch(49% 0.009 111)",
+          "oklch(61% 0.008 111)",
+          "oklch(72% 0.007 111)",
+          "oklch(84% 0.004 111)",
+          "oklch(95% 0.001 111)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted silver",
+        "canonical": "#b1b0a8",
+        "tonalRamp": [
+          "oklch(15% 0.005 100)",
+          "oklch(26% 0.009 100)",
+          "oklch(38% 0.011 100)",
+          "oklch(49% 0.012 100)",
+          "oklch(61% 0.011 100)",
+          "oklch(72% 0.009 100)",
+          "oklch(84% 0.006 100)",
+          "oklch(95% 0.002 100)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Opening promise"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Navigation and descriptive copy"
+      },
+      "terminal": {
+        "displayName": "Terminal",
+        "purpose": "Commands and terminal readouts"
+      }
+    },
+    "shadows": [
+      {
+        "name": "console",
+        "value": "0 12px 32px #191b1516",
+        "purpose": "Lift the dark demo panel above warm paper."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-ease",
+        "value": "cubic-bezier(.23,1,.32,1)",
+        "purpose": "Press feedback and annotation changes."
+      },
+      {
+        "name": "layer-annotation",
+        "value": "250ms",
+        "purpose": "Reposition the illustration annotation."
+      },
+      {
+        "name": "headline-entry",
+        "value": "650ms",
+        "purpose": "Reveal the two-line promise."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "900px"
+      },
+      {
+        "name": "stacked",
+        "value": "700px"
+      },
+      {
+        "name": "narrow",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary download",
+      "refersTo": "primary-button",
+      "kind": "button",
+      "description": "Primary download",
+      "html": "<button class=\"ds-primary\">Get Workbench</button>",
+      "css": ".ds-primary{font:600 .86rem var(--sans,Inter,Arial,Helvetica Neue,sans-serif);background:var(--orange,#ff773d);color:#171411;border:0;padding:10px 18px;min-height:47px;border-radius:5px;cursor:pointer}.ds-primary:hover{background:#ff9567}.ds-primary:active{transform:scale(.97)}.ds-primary:focus-visible{outline:3px solid #3189db;outline-offset:4px}"
+    },
+    {
+      "name": "Navigation download link",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "Header action over the dark masthead.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#download\">Get Workbench</a></nav>",
+      "css": ".ds-nav{padding:10px;background:#101110}.ds-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #55564e;border-radius:6px;color:#f4f3ed;text-decoration:none;font:600 .86rem var(--sans,Inter,Arial,Helvetica Neue,sans-serif)}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid #3189db;outline-offset:4px}"
+    },
+    {
+      "name": "Selected project",
+      "refersTo": "project-button",
+      "kind": "button",
+      "description": "Selected project",
+      "html": "<button class=\"ds-project\" aria-pressed=\"true\">Atlas</button>",
+      "css": ".ds-project{font:400 .9rem var(--sans,Inter,Arial,Helvetica Neue,sans-serif);background:#433225;color:#ffc094;box-shadow:inset 2px 0 #ff773d;border:0;min-height:44px;padding:9px 11px;border-radius:4px}.ds-project:hover{background:#353630}.ds-project:focus-visible{outline:3px solid #3189db;outline-offset:4px}"
+    },
+    {
+      "name": "Project name field",
+      "refersTo": "project-input",
+      "kind": "input",
+      "description": "Project name entry inside the editor.",
+      "html": "<label class=\"ds-field\">Project name<input value=\"Atlas\"></label>",
+      "css": ".ds-field{display:block;padding:12px;background:#242521;color:#efefe7;font:.86rem var(--sans,Inter,Arial,Helvetica Neue,sans-serif)}.ds-field input{display:block;margin:6px 0;padding:8px 10px;background:#181916;color:white;font:1rem var(--sans,Inter,Arial,Helvetica Neue,sans-serif);border:1px solid #74756c}.ds-field input:focus-visible{outline:3px solid #3189db;outline-offset:4px}"
+    },
+    {
+      "name": "Layer selector",
+      "refersTo": "layer-selector",
+      "kind": "custom",
+      "description": "Current illustration layer and its alternatives.",
+      "html": "<div class=\"ds-layers\"><button aria-pressed=\"true\">Project</button><button aria-pressed=\"false\">Profile</button><button aria-pressed=\"false\">Session</button></div>",
+      "css": ".ds-layers{display:inline-flex;border:1px solid #464740;background:#181916;border-radius:6px;padding:3px}.ds-layers button{background:transparent;color:#b0b0a8;border:0;font:.69rem Consolas,monospace;min-height:35px;padding:0 11px;border-radius:3px}.ds-layers button[aria-pressed=true]{background:#35352f;color:white}.ds-layers button:hover{background:#353630}.ds-layers button:focus-visible{outline:3px solid #3189db;outline-offset:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The desktop as a terminal instrument",
+    "overview": "The opening pairs oversized type with an amber glass assembly. The assembly gives a project, its profile, and its session a physical relationship. The interactive workspace below makes that relationship legible in software.",
+    "keyCharacteristics": [
+      "Graphite framing and warm paper sections",
+      "Amber emphasis with fine neutral dividers",
+      "Large headings beside compact terminal readouts"
+    ],
+    "rules": [
+      {
+        "name": "Project selection",
+        "body": "Show the active project with both an amber edge and a tinted surface.",
+        "section": "components"
+      },
+      {
+        "name": "Sample data",
+        "body": "Keep the project name and account visible beside the terminal or quota display.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Give paths and project names enough room to wrap.",
+      "Use monospace for filenames, terminal output, and release metadata."
+    ],
+    "donts": [
+      "Avoid assigning the warm accent to long paragraphs."
+    ]
+  }
+}
