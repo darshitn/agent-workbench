@@ -30,6 +30,10 @@ async function check() {
     run("document.querySelector(" + JSON.stringify(selector) + ").click()");
   const snap = async (name) => {
     await tick();
+    // Offscreen Chromium can capture the previous compositor frame after a resize.
+    const painted = new Promise((resolve) => wc.once("paint", resolve));
+    wc.invalidate();
+    await painted;
     fs.writeFileSync(
       path.join(review, name + ".png"),
       (await wc.capturePage()).toPNG(),
@@ -49,6 +53,54 @@ async function check() {
   );
   await run("new Promise(r=>setTimeout(r,900))");
   await snap("desktop");
+  assert.ok(
+    await run(
+      'document.querySelector(".home-capture").offsetWidth > document.querySelector(".hero-grid").offsetWidth * .6',
+    ),
+    "Home occupies the wider side of the product spread",
+  );
+  const transform = (selector) =>
+    run(
+      `getComputedStyle(document.querySelector(${JSON.stringify(selector)})).transform`,
+    );
+  const startPreview = await transform(".product-stage");
+  const startProgress = await run(
+    'getComputedStyle(document.body, "::before").transform',
+  );
+  await run(
+    'scrollTo(0, document.querySelector(".hero").offsetTop + document.querySelector(".hero").offsetHeight * .55)',
+  );
+  await tick();
+  assert.notEqual(await transform(".product-stage"), startPreview);
+  assert.notEqual(
+    await run('getComputedStyle(document.body, "::before").transform'),
+    startProgress,
+  );
+  await run("scrollTo(0,0)");
+  await tick();
+  assert.equal(await transform(".product-stage"), startPreview);
+  async function enterSection(subject, fraction) {
+    await run(`(() => {
+      const rect = document.querySelector(${JSON.stringify(subject)}).getBoundingClientRect();
+      scrollTo(0, scrollY + rect.top - innerHeight + ${fraction} * Math.min(innerHeight, rect.height));
+    })()`);
+    await tick();
+  }
+  for (const [subject, target] of [
+    ["#lab-root", ".console"],
+    ["#download", ".release-grid h2"],
+  ]) {
+    await enterSection(subject, 0.15);
+    const early = await transform(target);
+    await enterSection(subject, 0.75);
+    assert.notEqual(
+      await transform(target),
+      early,
+      target + " responds to section entry",
+    );
+  }
+  await run("scrollTo(0,0)");
+  await tick();
   wc.debugger.attach();
   const cdp = (name, args) => wc.debugger.sendCommand(name, args);
   await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -67,7 +119,6 @@ async function check() {
     await fit(width);
     if (width === 390) await snap("mobile");
   }
-  assert.ok(await run('document.querySelector("#model-view").hidden'));
   assert.ok(await run('!document.querySelector("#home-view").hidden'));
   assert.match(
     await run('document.querySelector(".home-capture img").currentSrc'),
@@ -81,19 +132,73 @@ async function check() {
   );
   await click("[data-close]");
   await tick();
-  await click('[data-preview="model-view"]');
+  await click(".model-link");
+  assert.equal(await run("location.hash"), "#model-view");
   await run('document.querySelector(".module").decode()');
+  const activeLayer = () =>
+    run('document.querySelector(".layer-story").dataset.layerIndex');
+  const lidTransform = () =>
+    run('getComputedStyle(document.querySelector(".lid")).transform');
   await click('[data-layer="1"]');
-  assert.equal(
-    await run('document.querySelector(".layer-hint").textContent'),
-    "The agent account",
-  );
+  await tick();
+  assert.equal(await activeLayer(), "1");
+  await snap("mobile-layer-model");
   await run("document.querySelector(\"[data-layer='2']\").focus()");
   await press("Enter", 13);
-  assert.equal(
-    await run('document.querySelector(".layer-hint").textContent'),
-    "The saved conversation",
+  assert.equal(await activeLayer(), "2");
+  await fit(1440);
+  async function scrub(progress) {
+    await run(`(() => {
+      const rect = document.querySelector(".layer-story").getBoundingClientRect();
+      window.scrollTo(0, scrollY + rect.top + (rect.height - innerHeight) * ${progress});
+    })()`);
+    await tick();
+  }
+  await scrub(0.5);
+  await run(
+    'Promise.all([...document.querySelectorAll(".module")].map(image => image.decode())).then(() => true)',
   );
+  await run("document.activeElement.blur()");
+  const middlePose = await lidTransform();
+  assert.equal(await activeLayer(), "1");
+  await snap("desktop-layer-model");
+  assert.equal(
+    await run('document.querySelector(".layer-pointer").textContent'),
+    "Profile",
+  );
+  await scrub(0.6);
+  assert.notEqual(
+    await lidTransform(),
+    middlePose,
+    "Layers move within a chapter",
+  );
+  await scrub(0.95);
+  assert.equal(await activeLayer(), "2");
+  await scrub(0.5);
+  assert.equal(
+    await lidTransform(),
+    middlePose,
+    "Reverse scroll restores the exact pose",
+  );
+  assert.ok(
+    await run(
+      'Math.abs(document.querySelector(".layer-stage").getBoundingClientRect().top) < 2',
+    ),
+  );
+  await scrub(1.3);
+  assert.ok(
+    await run(
+      'document.querySelector(".layer-stage").getBoundingClientRect().top < -50',
+    ),
+  );
+  win.setContentSize(700, 320);
+  await tick();
+  assert.ok(
+    await run(
+      '!document.querySelector(".layer-story").hasAttribute("data-pinned")',
+    ),
+  );
+  await fit(320);
   await click('[data-preview="desktop-view"]');
   await run('document.querySelector("#desktop-view .desktop-capture").focus()');
   await press("Enter", 13);
@@ -195,19 +300,49 @@ async function check() {
     "Signal",
   );
   await cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
-  await click(".feature-list details:nth-child(2) summary");
-  await tick();
+  const followFeature = async (index) => {
+    const panel = ".feature-list details:nth-child(" + (index + 1) + ")";
+    await run(
+      `document.querySelector(${JSON.stringify(panel)}).scrollIntoView({block:"center"})`,
+    );
+    await tick();
+    assert.ok(
+      await run(
+        `document.querySelector(${JSON.stringify(panel)}).hasAttribute("data-current")`,
+      ),
+    );
+  };
+  assert.equal(
+    await run(
+      'document.querySelectorAll(".feature-list details[open]").length',
+    ),
+    2,
+  );
+  assert.deepEqual(
+    await run(
+      'Array.from(document.querySelectorAll(".feature-list summary > span:last-child"), s => s.textContent)',
+    ),
+    ["Account usage", "Shared skill library"],
+  );
+  for (const i of [0, 1, 0]) await followFeature(i);
+  assert.match(
+    await run('document.querySelector(".routing figcaption").textContent'),
+    /token activity/,
+  );
+  const middleSummary = ".feature-list details:nth-child(2) summary";
+  await run(`document.querySelector(${JSON.stringify(middleSummary)}).focus()`);
+  await press("Enter", 13);
+  assert.ok(
+    await run(
+      '!document.querySelector(".feature-list details:nth-child(2)").open',
+    ),
+  );
+  await press("Enter", 13);
   assert.match(
     await run('document.querySelector(".routing figcaption").textContent'),
     /directory/,
   );
-  await click(".feature-list details:nth-child(2) summary");
-  await tick();
-  assert.match(
-    await run('document.querySelector(".routing figcaption").textContent'),
-    /original conversation/,
-  );
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const detail = ".feature-list details:nth-child(" + (i + 1) + ")";
     if (
       !(await run(
@@ -216,6 +351,11 @@ async function check() {
     )
       await click(detail + " summary");
     await tick();
+    await run(
+      "document.querySelector(" +
+        JSON.stringify(detail + " img") +
+        ").scrollIntoView({block:'center'})",
+    );
     await run(
       "document.querySelector(" +
         JSON.stringify(detail + " img") +
@@ -240,11 +380,19 @@ async function check() {
   });
   await click('[data-layer="0"]');
   await tick();
+  assert.equal(await transform(".product-stage"), "none");
   assert.equal(
-    await run(
-      'getComputedStyle(document.querySelector(".art-tilt")).transform',
-    ),
+    await run('getComputedStyle(document.body, "::before").animationName'),
     "none",
+  );
+  assert.equal(
+    await run('getComputedStyle(document.querySelector(".lid")).transform'),
+    "none",
+  );
+  assert.ok(
+    await run(
+      '!document.querySelector(".layer-story").hasAttribute("data-pinned")',
+    ),
   );
   for (const fixture of ["long", "empty", "one", "many"]) {
     await win.loadFile(path.join(review, "stress.html"), {
@@ -259,7 +407,7 @@ async function check() {
   await win.loadFile(index);
   await run('document.documentElement.style.fontSize="200%"');
   const offenders = await run(
-    '[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,15).map(e=>e.className.toString())',
+    '[...document.querySelectorAll("body *")].filter(e=>e.clientWidth && (e.getBoundingClientRect().right>innerWidth || e.scrollWidth>e.clientWidth+1)).slice(-25).map(e=>[e.tagName,e.className,e.clientWidth,e.scrollWidth].join("/"))',
   );
   assert.ok(
     await run("document.documentElement.scrollWidth<=innerWidth"),
@@ -267,9 +415,34 @@ async function check() {
   );
   await fit(1440);
   await win.loadFile(index);
-  await run('document.querySelector("#features").scrollIntoView()');
-  await run('document.querySelector(".feature-capture img").decode()');
-  await snap("desktop-features");
+  await cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  });
+  await run("document.fonts.ready.then(() => true)");
+  for (const [width, height, name] of [
+    [1440, 940, "desktop-features"],
+    [390, 844, "mobile-features"],
+  ]) {
+    win.setContentSize(width, height);
+    await tick();
+    await followFeature(0);
+    await run('document.querySelector(".feature-list details img").decode()');
+    assert.match(
+      await run('document.querySelector(".feature-capture img").currentSrc'),
+      width > 700 ? /usage-glass\.png$/ : /usage-glass-compact\.png$/,
+    );
+    await tick();
+    const position = await run(
+      'getComputedStyle(document.querySelector(".feature-intro")).position',
+    );
+    assert.equal(position, width > 700 ? "sticky" : "static");
+    const capture = await cdp("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(
+      path.join(review, name + ".png"),
+      Buffer.from(capture.data, "base64"),
+    );
+  }
+  await fit(1440);
   for (let i = 1; i <= 3; i++) {
     await win.loadFile(path.join(review, "direction-" + i + ".html"));
     await snap("prototype-" + i);
@@ -285,6 +458,22 @@ async function check() {
       new RegExp("direction-" + (i + 1)),
     );
   }
+  await cdp("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+  });
+  await cdp("Page.enable");
+  const fallback = await cdp("Page.addScriptToEvaluateOnNewDocument", {
+    source: "delete window.ViewTimeline",
+  });
+  await win.loadFile(index);
+  assert.ok(await run('!("ViewTimeline" in window)'));
+  await scrub(0.4);
+  const fallbackPose = await lidTransform();
+  await scrub(0.7);
+  assert.notEqual(await lidTransform(), fallbackPose);
+  await scrub(0.4);
+  assert.equal(await lidTransform(), fallbackPose);
+  await cdp("Page.removeScriptToEvaluateOnNewDocument", fallback);
   await cdp("Emulation.setScriptExecutionDisabled", { value: true });
   await win.loadFile(index);
   const doc = await cdp("DOM.getDocument", {});
@@ -299,7 +488,7 @@ async function check() {
   });
   assert.equal(
     photos.nodeIds.length,
-    5,
+    4,
     "Every capture has a direct image fallback",
   );
   wc.debugger.detach();

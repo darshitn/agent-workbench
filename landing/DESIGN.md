@@ -85,11 +85,11 @@ Locally hosted Inter supplies the display and body faces. Its variable range run
 
 ## Layout
 
-At wide sizes the centered frame occupies 90% of the viewport, up to 1392px. The opening divides that frame almost equally between the headline and a high-density capture of Workbench Home. At 700px and below, the headline leads into the figure, project selectors move above the terminal, and the download rows follow the installation guidance. At 380px and below, the compatibility list uses two columns.
+At wide sizes the centered frame occupies 90% of the viewport, up to 1392px. The headline and primary actions share the opening row. A full-width copper panel below pairs a short caption with the complete Home window. The anatomy chapter follows the compatibility strip, then the live workspace and feature tour. Wide layouts give the console and feature screenshots the larger column. At 700px and below, the headline leads into the figure, project selectors move above the terminal, and the download rows follow the installation guidance. At 380px and below, the compatibility list uses two columns.
 
 ## Elevation & Depth
 
-Reflections and the space between the hardware layers establish depth in the illustration. A fine dotted field locates it on the dark page. The demo uses a low shadow to separate its case from the light section. The modal uses a dark backdrop and a thin outline.
+Reflections and the space between the hardware layers establish depth in the illustration. Fine ruler marks frame the illustration on a charcoal field. The demo uses a low shadow to separate its case from the light section. The modal uses a dark backdrop and a thin outline.
 
 ## Shapes
 
@@ -97,11 +97,13 @@ A compact radius belongs to individual controls. Related project controls share 
 
 ## Components
 
-The primary action uses a solid orange fill and dark text. The navigation download link has a fine outline. The hero opens on Home with a graphite frame and a warm edge. Wide screens show profiles, local token activity and running projects together. Phones get a native narrow-layout capture of the usage panel. Full-window images open at 3300 × 2205 pixels. The Workspace view shows the active project and terminal. The Layer model view retains its three-position selector. Product screenshots keep their native colors inside fine silver frames. Feature thumbnails crop around the control described. The viewer opens the complete desktop window with an actual-size option. Keyboard focus has a visible blue outline. With reduced motion, interactions display their final state immediately.
+The primary action uses a solid orange fill and dark text. The navigation download link has a fine outline. The hero opens on Home with a warm copper surround framing the dark application window. Wide screens show profiles, local token activity and running projects together. Phones get a native narrow-layout capture of the usage panel. Full-window images open at 3300 × 2205 pixels. The Workspace view shows the active project and terminal. Explore the layers jumps to the anatomy chapter before the interactive demo. A leader on the model identifies the part selected in the light-background index. With sufficient viewport height, the illustration stays in view for one additional screen of scrolling (three quarters on phones). The amber lid lifts first, then the core pulls away from the base. The chapter selector and progress line follow the same scroll position in either direction. Short viewports and reduced-motion mode present the three selectable layers in normal flow. Product screenshots keep their native colors inside fine silver frames. The usage and skills previews retain the native panel transparency over a black reflective surround. The viewer opens the complete desktop window with an actual-size option. Keyboard focus has a visible blue outline. With reduced motion, interactions display their final state immediately.
 
 **Project selection.** Show the active project with both an amber edge and a tinted surface.
 
 **Sample data.** Keep the project name and account visible beside the terminal or quota display.
+
+**Scroll motion.** Home recedes as the hero leaves. The workspace console settles before the reader reaches its controls. Account usage and Shared skill library start expanded, in that order. As each crosses the reading line, the diagram highlights its route. The desktop diagram stays beside the screenshots, and phones read them in one column. The download heading settles on entry. Reduced motion uses the same reading order with stationary surfaces.
 
 The native dialog groups a project name, inline validation, and save or cancel actions. The release row pairs the architecture and package size with its download affordance.
 
