@@ -1,12 +1,14 @@
 # Agent Workbench
 
-**A desktop workspace for coding agents, local projects, and terminals.**
+**A desktop workspace for AI coding agents and project terminals on Windows and macOS.**
 
-Switch between repositories while their terminals keep running. Reopen a saved Codex chat with the profile that recorded it, check account limits, and use one skills library across your Workbench profiles.
+Run Codex CLI and other terminal-based coding agents in your local repositories. Switch projects while their terminals keep running, resume saved Codex chats with their original account, and manage multiple Codex profiles from one window.
 
-[Desktop preview](https://github.com/darshitn/agent-workbench/releases) · [Workbench guide](docs/workbench-guide.md) · [Privacy](PRIVACY.md) · [Release runbook](RELEASE.md)
+[Download the desktop preview](https://github.com/darshitn/agent-workbench/releases) · [See Workbench in action](#workbench-in-action) · [Workbench guide](docs/workbench-guide.md) · [Privacy](PRIVACY.md)
 
 ![Agent Workbench showing project navigation, coding agent profiles, and a project terminal](landing/assets/screens/workspace.png)
+
+*A project workspace with sample projects and Codex profiles.*
 
 ## Download the desktop preview
 
@@ -27,14 +29,35 @@ Use **About This Mac** to check the chip. Mac previews use ad hoc signatures and
 3. Go to **Settings → Accounts → Add agent profile**. Choose a preset or enter your own command with **Custom CLI**.
 4. Select the profile in your workspace to start its terminal in that folder. Use the terminal toolbar to open a separate PowerShell or zsh panel.
 
-## What you can do
+## Workbench in action
 
-- **Keep projects running in parallel.** Switch workspaces and return to their terminals while Workbench stays open.
-- **Resume Codex in the original profile.** Search saved chats by project and account. To continue with another account, review the local handoff before starting a new session.
-- **Review usage.** See reported account limits and locally recorded Codex token activity. External CLI usage depends on the provider and can be linked from a supported local report.
-- **Share skills.** Choose a folder in **Settings → Skills**. Newly opened Workbench Codex terminals discover and install skills there across profiles.
+### Run coding agents across local projects
 
-Workbench is an independent project. It runs separately installed coding CLIs, each with its own sign-in and provider connections. See [where Workbench stores data and when it connects to network services](PRIVACY.md).
+Leave a Codex terminal running in one repository while you work in another. Return to a project to pick up its last workspace and profile. Open a separate PowerShell or zsh shell from the terminal toolbar for commands such as `git status` or a local test run.
+
+### Resume saved Codex chats
+
+Open **Saved sessions** to search conversations in the current project, filter by account, and preview recent messages. Open a chat to resume it with the original Codex profile. To continue with another account, review and edit the handoff before starting a new session with that context.
+
+### Check Codex account limits and token usage
+
+On **Home**, profile cards show available quota windows and reset times. The **Token usage** chart shows daily activity over seven or 30 days for one Codex profile or all accounts. The chart labels its data source, including locally recorded activity when applicable. For a supported external CLI, link a local usage report from the profile settings.
+
+![Codex token usage chart with a seven-day view, daily bars, and totals for today and lifetime](landing/assets/screens/usage-glass.png)
+
+*The token usage chart uses sample data. Account limits appear separately on the profile cards.*
+
+### Share a Codex skills library
+
+Go to **Settings → Skills → Choose folder** to use an existing skills directory. Open a new Workbench Codex terminal to pick up the change. Codex profiles use the selected directory for skill discovery and future skill installs.
+
+![Shared Skills settings showing the selected skills folder, import control, and three example skills](landing/assets/screens/skills-glass.png)
+
+*Shared Skills settings with a sample folder and skill list.*
+
+## Supported CLI setup and local data
+
+Workbench is an independent project. Use a preset for a separately installed coding CLI or configure an executable and arguments with **Custom CLI**. The CLI handles its own sign-in and provider connections. Saved-chat resume and shared skills here refer to Workbench Codex profiles. [Local data and network connections](PRIVACY.md)
 
 ## Development
 
