@@ -42,6 +42,10 @@ The **Verify macOS preview** workflow runs unit tests on Intel and Apple silicon
 
 Configure the `macos-release` GitHub environment with `MAC_SIGNING_CERTIFICATE` (base64 Developer ID Application P12), `MAC_SIGNING_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, and `APPLE_APP_SPECIFIC_PASSWORD`. Run **Prepare signed macOS downloads** against the version tag. It builds on both Mac architectures, tests the packaged terminal, checks the Developer ID signature, submits to Apple, staples the ticket, and verifies Gatekeeper acceptance after extracting the final ZIP. Attach both inner ZIP files to the matching draft release and test a browser download on a clean Mac before making it public. Public downloads require a publicly accessible release or file host.
 
-## Website build
+## Landing page distribution
 
-For a local preview with downloads, build the desktop packages, then run `npm run test:site`. For a public website, set `WORKBENCH_GITHUB_REPOSITORY` to the release repository and run the same command. Upload `dist/site/` to your static host. The public build links directly to GitHub Releases so the website can stay in place as you ship new versions.
+Install the landing dependencies with `npm ci --prefix landing`, then use `npm run build:site`. The output is `dist/landing/`. Run `npm run test:site` to verify the browser experience.
+
+- **Local preview** detects the latest version present in `dist/` and marks missing platforms as unavailable. Override the selection with `WORKBENCH_SITE_VERSION`.
+- **Repository access** uses `WORKBENCH_GITHUB_REPOSITORY=owner/repo` or `WORKBENCH_SITE_MODE=restricted` to link to GitHub Releases. Private releases require repository access.
+- **Public downloads** use `WORKBENCH_SITE_MODE=public` and an explicit `WORKBENCH_SITE_VERSION`. Supply all three nonempty platform packages in `dist/`. Deploy the contents of `dist/landing/` to a static host and verify each download while signed out.
