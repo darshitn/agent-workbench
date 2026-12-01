@@ -181,6 +181,26 @@ async function main() {
     fs.writeFileSync(path.join(output, name + ".png"), png);
     console.log(name, png.readUInt32BE(16), png.readUInt32BE(20));
   }
+  async function glassPanel(name, selector) {
+    // Preserve the renderer's actual panel, controls and translucent pixels.
+    // Only the surroundings are removed so the plate on the landing page
+    // can show through the same parts that reveal the desktop background.
+    const style = await wc.insertCSS(`
+      html, body { background: transparent !important; }
+      body * { visibility: hidden !important; }
+      ${selector}, ${selector} * { visibility: visible !important; }
+      dialog::backdrop { background: transparent !important; backdrop-filter: none !important; }
+    `);
+    try {
+      await cdp("Emulation.setDefaultBackgroundColorOverride", {
+        color: { r: 0, g: 0, b: 0, a: 0 },
+      });
+      await shot(name, selector);
+    } finally {
+      await wc.removeInsertedCSS(style);
+      await cdp("Emulation.setDefaultBackgroundColorOverride");
+    }
+  }
   await layout();
   if (
     await run(
@@ -191,19 +211,28 @@ async function main() {
       "Home fixture unavailable: " +
         (await run("document.body.innerText.slice(-600)")),
     );
+  await shot("usage-window", "html");
+  await glassPanel("usage-glass", ".usage-card");
+  await run("showSettings('skills-panel')");
+  await glassPanel("skills-glass", "#preferences");
+  await run("byId('preferences').close()");
+  await metrics(550, 780);
+  await run("state.settings.sidebarCollapsed=true;render()");
+  await glassPanel("usage-glass-compact", ".usage-card");
+  if (process.argv.includes("--feature-glass-only")) {
+    wc.debugger.detach();
+    win.destroy();
+    app.quit();
+    return;
+  }
+  await metrics(1100, 735);
+  await run("state.settings.sidebarCollapsed=false;render()");
   await shot("home", "html");
-  await shot("home-preview", "#dashboard", 0.75);
-  await shot("usage-detail", ".usage-card", 0.75);
   await run("focusProject('Atlas')");
   await shot("workspace", "html");
   await shot("workspace-detail", "#project-workspace", 0.75);
-  await run("savedSessions()");
-  await run("document.querySelector('.saved-row').click()");
-  await shot("sessions", "html");
-  await shot("sessions-detail", "#saved", 0.75);
-  await run("byId('saved').close();showSettings('skills-panel')");
+  await run("showSettings('skills-panel')");
   await shot("skills", "html");
-  await shot("skills-detail", "#preferences", 0.75);
   await run("byId('preferences').close();showHome()");
   await metrics(550, 780);
   await run("state.settings.sidebarCollapsed=true;render()");

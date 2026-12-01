@@ -4,6 +4,9 @@
 /out/
 /dist/
 /.agent-workbench/
+# Machine-local skill catalog and Windows shortcuts
+/skills/SKILL-CATALOG.md
+/skills/Website Design and UI/
 .npmrc
 *.pfx
 *.p12
