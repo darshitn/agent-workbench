@@ -706,6 +706,11 @@ function boot(options = {}) {
       }
       return snapshot();
     });
+    handle('terminal:open-url', value => {
+      const url = new URL(value);
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only web links can open in the browser.');
+      return (options.openBrowser || shell.openExternal)(url.href);
+    });
     handle('project:history', projectHistory);
     handle('account:add', name => { const entry = store.addAccount(name); return { id: entry.id, state: snapshot() }; });
     handle('account:move', (id, targetId, after) => { store.moveProfile(id, targetId, after); return snapshot(); });

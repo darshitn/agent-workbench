@@ -11,6 +11,42 @@ let terminal;
 let fit;
 let showingHome = true;
 
+function openTerminalLink(event, url) {
+  if (event.button === 0) void run(() => api.openTerminalUrl(url));
+}
+
+function terminalLinks(output, row) {
+  const buffer = output.buffer.active;
+  let first = row - 1;
+  while (first > 0 && buffer.getLine(first)?.isWrapped) first--;
+  const positions = [];
+  let text = '';
+  for (let y = first; y < buffer.length; y++) {
+    const line = buffer.getLine(y);
+    if (!line || (y > first && !line.isWrapped)) break;
+    for (let x = 0; x < output.cols; x++) {
+      const cell = line.getCell(x);
+      if (!cell?.getWidth()) continue;
+      const chars = cell.getChars() || ' ';
+      for (let i = 0; i < chars.length; i++) positions.push({ x: x + 1, y: y + 1 });
+      text += chars;
+    }
+  }
+  const links = [];
+  const pattern = /\b(?:https?:\/\/[^\s<>"'`]+|(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#][^\s<>"'`]*)?)(?![\w.-])/gi;
+  for (const match of text.matchAll(pattern)) {
+    let label = match[0].replace(/[.,;:!?]+$/, '');
+    for (const [left, right] of [['(', ')'], ['[', ']'], ['{', '}']]) {
+      while (label.endsWith(right) && label.split(right).length > label.split(left).length) label = label.slice(0, -1);
+    }
+    const target = /^https?:/i.test(label) ? label : 'http://' + label;
+    if (!URL.canParse(target)) continue;
+    const range = { start: positions[match.index], end: positions[match.index + label.length - 1] };
+    links.push({ text: label, range, activate: event => openTerminalLink(event, target) });
+  }
+  return links;
+}
+
 function createView(info) {
   const mount = node('div', 'terminal-view');
   mount.hidden = true;
@@ -19,11 +55,13 @@ function createView(info) {
     fontFamily: 'Cascadia Mono, Consolas, monospace', fontSize: state.settings.fontSize,
     fontWeight: '400', fontWeightBold: '600', lineHeight: 1.12, cursorBlink: true, scrollback: 5000,
     allowTransparency: true,
+    linkHandler: { activate: openTerminalLink },
     theme: { background: '#08080800', foreground: '#eeeeee', cursor: '#f4f4f4', selectionBackground: '#555555' }
   });
   const addon = new FitAddon.FitAddon();
   output.loadAddon(addon);
   output.open(mount);
+  output.registerLinkProvider({ provideLinks: (row, done) => done(terminalLinks(output, row)) });
   const view = { ...info, mount, terminal: output, fit: addon };
   if (dockTerminal(view)) addShellView(view);
   else if (view.kind === 'agent') agentViews.set(agentViewKey(view.projectId, view.accountId), view);
