@@ -2,6 +2,7 @@
 
 (() => {
   const actions = Object.freeze({
+    selectAll: ['Select terminal input', 'Ctrl+A', true],
     copy: ['Copy terminal selection', 'Ctrl+C', true],
     paste: ['Paste into terminal', 'Ctrl+Shift+V', true],
     interrupt: ['Interrupt terminal', 'Ctrl+Shift+X', true],

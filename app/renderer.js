@@ -1349,6 +1349,42 @@ function cycleWorkspace(offset) {
   return focusRunningProject(all[index].id);
 }
 
+function selectTerminalInput(view) {
+  if (!view) return;
+  const output = view.terminal;
+  output.clearSelection();
+  if (view.exited) return;
+  const buffer = output.buffer.active;
+  const cursor = buffer.baseY + buffer.cursorY;
+  const line = row => buffer.getLine(row);
+  const content = row => line(row)?.translateToString(true) || '';
+  const shell = view.kind === 'shell';
+  const prompt = shell ? /^(?:PS [^>]*>|[^\s].*?[%$#]) / : /^\s*[›❯] /;
+  const continuation = row => line(row)?.isWrapped || (!shell && /^ {2,}\S/.test(content(row)));
+  let start = cursor;
+  while (start > buffer.baseY && (line(start)?.isWrapped || (!prompt.test(content(start)) && continuation(start)))) start--;
+  // Keep trailing blanks when locating a prompt with its cursor on empty input.
+  const prefix = line(start)?.translateToString(false).match(prompt)?.[0];
+  if (!prefix) return;
+  let end = cursor;
+  while (end + 1 < buffer.length && continuation(end + 1)) end++;
+  let firstColumn = 0;
+  let chars = 0;
+  while (firstColumn < output.cols && chars < prefix.length) {
+    const cell = line(start).getCell(firstColumn);
+    chars += (cell.getChars() || ' ').length;
+    firstColumn += Math.max(1, cell.getWidth());
+  }
+  let lastColumn = output.cols;
+  while (lastColumn > 0) {
+    const cell = line(end).getCell(lastColumn - 1);
+    if (cell.getWidth() === 0 || cell.getChars().trimEnd()) break;
+    lastColumn--;
+  }
+  const length = (end - start) * output.cols + lastColumn - firstColumn;
+  if (length > 0) output.select(firstColumn, start, length);
+}
+
 function setupShortcutDispatch() {
   const keyView = () => activeShell()?.terminal.element?.contains(document.activeElement) ? activeShell() : live;
   const commands = {
@@ -1356,6 +1392,7 @@ function setupShortcutDispatch() {
     newChat: () => { if (!showingHome && !byId('new-session').disabled) byId('new-session').click(); },
     history: savedSessions, nextProject: () => cycleWorkspace(1), previousProject: () => cycleWorkspace(-1),
     settings: () => showSettings(), fullscreen: api.fullscreen,
+    selectAll: () => selectTerminalInput(keyView()),
     copy: () => {
       const output = keyView()?.terminal;
       if (output?.hasSelection()) return api.copyTerminal(output.getSelection());

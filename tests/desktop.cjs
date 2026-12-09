@@ -523,9 +523,13 @@ async function run() {
     JSON.stringify({ key: code.at(-1).toLowerCase(), code, shiftKey, ctrlKey: true, bubbles: true, cancelable: true }) + '))');
   const interrupts = () => writes.filter(data => data === '\x03').length;
   const originalInterrupts = interrupts();
-  await js('activeShell().terminal.focus(); activeShell().terminal.selectAll()');
+  await js('activeShell().terminal.focus()');
+  await js('window.workbench.writeTerminal(activeShell().id,"WORKBENCH_INPUT_ONLY")');
+  await wait(() => shellHas(shellId, 'WORKBENCH_INPUT_ONLY'), 'editable shell input');
+  await key('KeyA');
   await key('KeyC');
-  await wait(() => copied.includes('WORKBENCH_PTY_OK'), 'Ctrl+C copied terminal selection');
+  await wait(() => copied === 'WORKBENCH_INPUT_ONLY', 'Ctrl+A and Ctrl+C copied only editable input');
+  await js('window.workbench.writeTerminal(activeShell().id,"\\u001b")');
   await js('activeShell().terminal.clearSelection()');
   await key('KeyC');
   await key('KeyC');
